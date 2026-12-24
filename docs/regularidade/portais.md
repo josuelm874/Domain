@@ -55,8 +55,8 @@ Pontos que ainda travam o desenho do Município:
 
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
-| Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração**. Menu "consultar pendências fiscais" (relato de Josué, 2026-12-24) | ? | Emite pela mesma tela de pendências fiscais (relato). Tem código de autenticidade: ? | Mostra as "principais pendências" (relato). Se traz valor, vencimento e tributo: ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
-| PGFN (confirmar se o "PGF" do processo é a PGFN) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Serve para saber se há **dívida ativa da União** (relato de Josué, 2026-12-24) | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
+| Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração**. Menu "consultar pendências fiscais" (relato de Josué, 2026-12-24) | ? | Emite pela mesma tela de pendências fiscais (relato). Tem código de autenticidade: ? | Mostra **só as principais pendências** (confirmado por Josué, 2026-12-24). Não lista tudo. Se traz valor, vencimento e tributo: ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
+| PGFN (confirmar se o "PGF" do processo é a PGFN) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Ao entrar, o e-CAC já abre no perfil do procurador: é preciso **trocar o perfil para a empresa** (igual nas consultas fiscais) e depois abrir a **dívida ativa** para ver o resultado (relato de Josué, 2026-12-24). Serve para saber se há dívida ativa da União | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
 
 Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 
@@ -66,7 +66,7 @@ Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 
 Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na consulta federal por empresa há espera de ~30 segundos entre uma consulta e outra. Não há limite de quantidade. Dá para consultar como procurador ou como a própria empresa; ele usa o procurador na maior parte das vezes. Qual portal (Receita, PGFN ou os dois) e se a espera é regra do portal: ?
 
-Federal: o acesso é por **certificado + procuração**, não por senha de pessoa. É o caminho mais compatível com robô (já existe `worker/lib/nfe.js` com mTLS e A1), mas depende de a procuração cobrir as 300+ empresas. Josué confirmou que a consulta de pendências fiscais e a emissão ficam na mesma tela do e-CAC. Mas "principais pendências" sugere que a tela pode não listar tudo: se mostra só as principais, vale o mesmo alerta do SIGA (relatório limpo falso). A confirmar.
+Federal: o acesso é por **certificado + procuração**, não por senha de pessoa. É o caminho mais compatível com robô (já existe `worker/lib/nfe.js` com mTLS e A1), mas depende de a procuração cobrir as 300+ empresas. Josué confirmou que a consulta de pendências fiscais e a emissão ficam na mesma tela do e-CAC. **Confirmado: a tela mostra só as principais pendências.** Vale o mesmo alerta do SIGA: ver só essa tela e dar "sem pendência" pode ser relatório limpo falso. Por isso Receita e PGFN continuam sendo dois órgãos separados e obrigatórios no modelo. Falta saber se a emissão da CND Federal é bloqueada quando existe pendência fora das "principais" (a emissão é a trava real).
 
 ## Perguntas em aberto do escritório
 
