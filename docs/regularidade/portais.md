@@ -51,6 +51,7 @@ Pontos que ainda travam o desenho do Município:
 |---|---|---|---|---|---|---|---|---|---|
 | SIGA | ? | **Somente login do procurador**, acessando a empresa. Não há consulta pública utilizável (esclarecido por Josué, 2026-12-24). | Não (relato) | **Não emite CND** | Exibe **o valor dos débitos e o vencimento** (Josué, 2026-12-24) | ? | n/a (não emite) | ? | Sim, o procurador acessa a empresa. Quantas empresas não permitem: ? |
 | PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | Público. Pede só a **base do CNPJ** (8 primeiros dígitos). | Não | **Não emite CND** (Josué, 2026-12-24) | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA**. **Já traz as pendências das filiais** (Josué, 2026-12-24). | ? | n/a (não emite) | ? | ? |
+| SEFAZ-CE (emissão da CND Estadual) | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao` | ? (o nome `consultapublica` sugere acesso público, **não confirmado**) | ? | **Emite a CND Estadual** (Josué, 2026-12-24) | ? | ? | ? | ? | ? |
 
 ### União
 
@@ -59,7 +60,7 @@ Pontos que ainda travam o desenho do Município:
 | Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração**. Menu "consultar pendências fiscais" (relato de Josué, 2026-12-24) | ? | Emite pela mesma tela de pendências fiscais (relato). Tem código de autenticidade: ? | Mostra **só as principais pendências** (confirmado por Josué, 2026-12-24). Não lista tudo. Se traz valor, vencimento e tributo: ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
 | PGFN (o "PGF" do processo é a PGFN, confirmado) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Ao entrar, o e-CAC já abre no perfil do procurador: é preciso **trocar o perfil para a empresa** (igual nas consultas fiscais) e depois abrir a **dívida ativa** para ver o resultado (relato de Josué, 2026-12-24). Serve para saber se há dívida ativa da União | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
 
-Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
+Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24). A CND Estadual **não sai pelo SIGA nem pela PGE**: sai na página da SEFAZ-CE da tabela acima (acesso, captcha e validade ainda `?`):
 
 - O SIGA só se acessa com **login do procurador**, o mesmo tipo de credencial de pessoa do ISS. Um robô teria que guardar essa senha.
 - A PGE **não substitui** o SIGA: ela mostra a dívida ativa, mas não todas as pendências do SIGA. Por isso os dois órgãos continuam obrigatórios, e consultar só a PGE (que talvez seja pública) deixaria passar pendência. Isso é o "relatório limpo falso".
@@ -68,10 +69,6 @@ Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na consulta federal por empresa há espera de ~30 segundos entre uma consulta e outra. Não há limite de quantidade. Dá para consultar como procurador ou como a própria empresa; ele usa o procurador na maior parte das vezes. Qual portal (Receita, PGFN ou os dois) e se a espera é regra do portal: ?
 
 Federal: o acesso é por **certificado + procuração**, não por senha de pessoa. É o caminho mais compatível com robô (já existe `worker/lib/nfe.js` com mTLS e A1), mas depende de a procuração cobrir as 300+ empresas. Josué confirmou que a consulta de pendências fiscais e a emissão ficam na mesma tela do e-CAC. **Confirmado: a tela mostra só as principais pendências.** Vale o mesmo alerta do SIGA: ver só essa tela e dar "sem pendência" pode ser relatório limpo falso. Por isso Receita e PGFN continuam sendo dois órgãos separados e obrigatórios no modelo. **Confirmado por Josué (2026-12-24):** com pendência fora das "principais" o botão de emitir a CND Federal fica bloqueado. Mas, igual ao Município, **pode haver item na dívida ativa (PGFN) que não aparece nas principais, e nesse caso a CND ainda pode ser emitida mesmo existindo pendência.** Conclusão para o desenho: a CND Federal emitida **não prova** que a União está regular. A PGFN (dívida ativa) precisa ser consultada à parte, e é o que o modelo já faz (`receita` e `pgfn` separados).
-
-### Onde sai a CND Estadual (lacuna aberta)
-
-O SIGA e a PGE **não emitem** a CND Estadual. Josué indicou este endereço para ela (2026-12-24): `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao`. **Não verificado:** o trecho `preparar-validacao` da rota sugere validar uma certidão já emitida, não emitir uma nova. A confirmar com Josué: se nessa página ele **emite** ou só **valida**, se pede captcha ou login, e a validade da CND Estadual.
 
 ### Filiais
 
