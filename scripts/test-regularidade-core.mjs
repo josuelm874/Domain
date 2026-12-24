@@ -164,6 +164,38 @@ assert.deepEqual(core.normalizarEmails(['a@x.com', 'b@y.com']).validos, ['a@x.co
     assert.deepEqual(base.emailsCliente, ['velho@x.com']);
 }
 
+// --- validarResultado: espelha as constraints da migration ---
+{
+    const ok = { cnpj: '11.222.333/0001-81', competencia: '2026-11', esfera: 'federal', status: 'EMITIDA' };
+    assert.deepEqual(core.validarResultado(ok), { ok: true, erros: [] });
+
+    assert.equal(core.validarResultado({ ...ok, status: 'PULADA' }).ok, false, 'PULADA é derivada, não se grava');
+    assert.equal(core.validarResultado({ ...ok, status: 'SEM_DEBITO' }).ok, false);
+    assert.equal(core.validarResultado({ ...ok, cnpj: '123' }).ok, false);
+    assert.equal(core.validarResultado({ ...ok, competencia: '2026-13' }).ok, false);
+    assert.equal(core.validarResultado({ ...ok, esfera: 'distrital' }).ok, false);
+
+    // motivo obrigatório nos três estados que precisam de explicação
+    for (const s of ['IMPEDIDA', 'INDETERMINADO', 'EMITIDA_COM_RESSALVA']) {
+        assert.equal(core.validarResultado({ ...ok, status: s }).ok, false, `${s} sem motivo`);
+        assert.equal(core.validarResultado({ ...ok, status: s, motivo: '   ' }).ok, false, `${s} com motivo em branco`);
+        assert.equal(core.validarResultado({ ...ok, status: s, motivo: 'ISS em aberto' }).ok, true, `${s} com motivo`);
+    }
+    // EMITIDA e PENDENTE não exigem motivo
+    assert.equal(core.validarResultado({ ...ok, status: 'PENDENTE' }).ok, true);
+
+    // vários erros de uma vez, para a tela mostrar tudo
+    const r = core.validarResultado({ cnpj: '1', competencia: 'x', esfera: 'y', status: 'z' });
+    assert.equal(r.ok, false);
+    assert.equal(r.erros.length, 4);
+
+    // validade de certidão: data real no formato AAAA-MM-DD, ou vazio
+    assert.equal(core.validarResultado({ ...ok, certidaoValidade: '2027-02-28' }).ok, true);
+    assert.equal(core.validarResultado({ ...ok, certidaoValidade: '' }).ok, true);
+    assert.equal(core.validarResultado({ ...ok, certidaoValidade: '2027-02-30' }).ok, false, 'dia inexistente');
+    assert.equal(core.validarResultado({ ...ok, certidaoValidade: '28/02/2027' }).ok, false);
+}
+
 // --- competência ---
 assert.equal(core.competenciaValida('2026-11'), true);
 assert.equal(core.competenciaValida('2026-13'), false);

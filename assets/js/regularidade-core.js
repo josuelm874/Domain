@@ -173,6 +173,38 @@
         return { contribuinte: novo, alterado, emailsInvalidos };
     }
 
+    // Estados que não podem ser gravados sem dizer o porquê (mesma regra da constraint
+    // regularidade_resultados_motivo_obrigatorio na migration).
+    const STATUS_QUE_EXIGEM_MOTIVO = Object.freeze([
+        STATUS.IMPEDIDA, STATUS.INDETERMINADO, STATUS.EMITIDA_COM_RESSALVA,
+    ]);
+
+    function dataValida(s) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
+        if (!m) return false;
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+    }
+
+    // Valida um resultado ANTES de gravar. O banco repete as mesmas regras (constraints), mas
+    // aqui o erro chega em português e todos de uma vez. PULADA não se grava: é derivada.
+    function validarResultado(r) {
+        const x = r || {};
+        const erros = [];
+        if (cnpjDigitos(x.cnpj).length !== 14) erros.push('CNPJ deve ter 14 dígitos.');
+        if (!competenciaValida(x.competencia)) erros.push('Competência inválida (use AAAA-MM).');
+        if (!ESFERAS.includes(x.esfera)) erros.push('Esfera inválida.');
+        if (!STATUS_VALIDOS.has(x.status) || x.status === STATUS.PULADA) {
+            erros.push('Status inválido.');
+        } else if (STATUS_QUE_EXIGEM_MOTIVO.includes(x.status) && !String(x.motivo == null ? '' : x.motivo).trim()) {
+            erros.push('Informe o motivo para o status ' + x.status + '.');
+        }
+        if (x.certidaoValidade && !dataValida(x.certidaoValidade)) {
+            erros.push('Validade da certidão inválida (use AAAA-MM-DD).');
+        }
+        return { ok: erros.length === 0, erros };
+    }
+
     // Competência = mês de referência, "AAAA-MM".
     function competenciaValida(c) {
         return typeof c === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(c);
@@ -187,7 +219,8 @@
         STATUS, ESFERAS,
         cnpjDigitos, temIE, aplicavel,
         statusDaEsfera, contaRegular, podeEnviarAoCliente, resumoCompetencia,
-        normalizarEmails, mesclarCadastroFiscal, competenciaValida, competenciaDe,
+        normalizarEmails, mesclarCadastroFiscal, validarResultado, STATUS_QUE_EXIGEM_MOTIVO,
+        competenciaValida, competenciaDe,
     };
 
     if (typeof module !== 'undefined' && module.exports) {

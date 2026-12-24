@@ -671,6 +671,83 @@ function subscribeCestRealtime(onRemoteUpdate) {
     return _cestRealtimeChannel;
 }
 
+// ==================== REGULARIDADE (tabela regularidade_resultados) ====================
+// Resultado da consulta de CND por empresa x mês x esfera. Tabela própria (não `system_data`):
+// ver supabase/migrations/20261224120000_regularidade_resultados.sql.
+// O cliente Supabase continua privado: a página só enxerga estas duas funções.
+
+const REGULARIDADE_TABELA = 'regularidade_resultados';
+const REGULARIDADE_COLUNAS =
+    'cnpj,competencia,esfera,status,motivo,detalhes,certidao_validade,certidao_ref,origem,tentativas,atualizado_por,atualizado_em';
+
+// Tabela ausente = a migration ainda não foi aplicada. Diz isso em vez de um erro técnico.
+function _regularidadeErro(error) {
+    const code = error && error.code;
+    if (code === 'PGRST205' || code === '42P01') {
+        return 'A tabela regularidade_resultados não existe no Supabase. Falta aplicar a migration 20261224120000_regularidade_resultados.sql.';
+    }
+    return (error && error.message) || 'Erro desconhecido';
+}
+
+// Lê todos os resultados de uma competência (AAAA-MM). Pagina porque o PostgREST limita a
+// resposta (padrão 1000 linhas) e 330+ empresas x 3 esferas já passam disso. A ordenação por
+// (cnpj, esfera) é única dentro da competência, então as páginas não repetem nem pulam linhas.
+async function listarRegularidade(competencia) {
+    if (!supabaseClient || !currentSession) return { error: 'Sem sessão autenticada' };
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(competencia))) return { error: 'Competência inválida' };
+    try {
+        const TAM = 500;
+        const linhas = [];
+        for (let de = 0; ; de += TAM) {
+            const { data, error } = await supabaseClient
+                .from(REGULARIDADE_TABELA)
+                .select(REGULARIDADE_COLUNAS)
+                .eq('competencia', competencia)
+                .order('cnpj', { ascending: true })
+                .order('esfera', { ascending: true })
+                .range(de, de + TAM - 1);
+            if (error) return { error: _regularidadeErro(error) };
+            linhas.push(...data);
+            if (data.length < TAM) break;
+        }
+        return { success: true, linhas };
+    } catch (e) {
+        return { error: e.message || 'Erro ao ler regularidade' };
+    }
+}
+
+// Grava (insere ou atualiza) UM resultado. Valida com as mesmas regras do núcleo e só diz
+// "salvo" quando o banco confirmou — sem sessão, recusa em vez de enfileirar localmente.
+async function salvarRegularidade(r) {
+    if (!supabaseClient || !currentSession) return { error: 'Sem sessão autenticada' };
+    const core = window.RegularidadeCore;
+    if (!core) return { error: 'Módulo de regularidade não carregado' };
+    const v = core.validarResultado(r);
+    if (!v.ok) return { error: v.erros.join(' ') };
+    try {
+        const payload = {
+            cnpj: core.cnpjDigitos(r.cnpj),
+            competencia: r.competencia,
+            esfera: r.esfera,
+            status: r.status,
+            motivo: String(r.motivo || '').trim() || null,
+            detalhes: Array.isArray(r.detalhes) ? r.detalhes : [],
+            certidao_validade: r.certidaoValidade || null,
+            certidao_ref: String(r.certidaoRef || '').trim() || null,
+            origem: 'manual',
+        };
+        const { data, error } = await supabaseClient
+            .from(REGULARIDADE_TABELA)
+            .upsert(payload, { onConflict: 'cnpj,competencia,esfera' })
+            .select(REGULARIDADE_COLUNAS)
+            .single();
+        if (error) return { error: _regularidadeErro(error) };
+        return { success: true, linha: data };
+    } catch (e) {
+        return { error: e.message || 'Erro ao salvar regularidade' };
+    }
+}
+
 // ==================== EXPORT ====================
 window.supabaseSync = {
     init: initSupabase,
@@ -688,6 +765,10 @@ window.supabaseSync = {
     getPythonFileUrl,
     downloadPythonFile,
     removePythonFile,
+    regularidade: {
+        listar: listarRegularidade,
+        salvar: salvarRegularidade,
+    },
     auth: {
         signIn: authSignIn,
         signUp: authSignUp,
