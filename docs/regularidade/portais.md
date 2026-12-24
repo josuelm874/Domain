@@ -72,7 +72,7 @@ Federal: o acesso é por **certificado + procuração**, não por senha de pesso
 
 - [x] "PGF" é a PGFN (dívida ativa da União)? **Sim** (Josué, 2026-12-24).
 - [x] O escritório tem contrato com o Serpro (Integra Contador)? **Não** (Josué, 2026-12-24). Sem contrato, a API oficial não é opção hoje; o federal fica pelo e-CAC com certificado e procuração.
-- [ ] Existe máquina ou VM sempre ligada no escritório para rodar o robô?
+- [~] Existe máquina ou VM sempre ligada no escritório para rodar o robô? Josué diz que **pode providenciar um computador sempre ligado**, com uma condição que ele escreveu como "se conseguirmos 1 ou 3 seguidas" (2026-12-24). Condição **ambígua, a esclarecer**: ainda não sei se são meses, execuções ou empresas.
 - [ ] O sistema contábil que o escritório usa já tem módulo de certidões?
 
 ## Decisão ao fim da Fase 0
