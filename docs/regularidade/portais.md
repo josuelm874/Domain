@@ -34,7 +34,7 @@ Salve, para cada teste, um print e o PDF/tela de resultado (sem dados de cliente
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
 | ISS / SEFIN | `https://iss.fortaleza.ce.gov.br/grpfor/login.seam` (depois do login: relatório de situação fiscal) | Login com CPF e senha do procurador do escritório. Em alguns casos, login da própria empresa (quando a empresa não vinculou o contador). | Não observado até agora | PDF sai na hora, para salvar. **Sem código de autenticidade.** | Botão de emissão da CND fica bloqueado. O relatório de situação fiscal mostra as pendências; se traz valor e vencimento: ? | Existe. Quais são: ? | ~1 a 2 meses (aproximado; confirmar na certidão). O escritório reemite todo mês. | Nenhum limite observado | Sim, por vínculo do contador à empresa. Nem todas as empresas vincularam (quantas: ?). |
-| PGM | `https://portal.pgm.fortaleza.ce.gov.br/consultar/debitos/em_aberto` | Público, por CNPJ | Não | ? | Consulta de dívida ativa do município (débitos em aberto). Se lista valor e vencimento: ? | ? | ? | ? | ? |
+| PGM | `https://portal.pgm.fortaleza.ce.gov.br/consultar/debitos/em_aberto` | Público, por CNPJ | Não | **Não emite certidão** (Josué, 2026-12-24): só consulta | Consulta de dívida ativa do município (débitos em aberto). Se lista valor e vencimento: ? | ? | n/a (não emite) | ? | ? |
 
 Origem das respostas do Município: relato de Josué em 2026-12-24, do uso de rotina. **Não** foi um teste com os 3 CNPJs. A URL do ISS foi gravada sem o `jsessionid` e o `cid` da sessão, que expiram e não são parte do endereço.
 
@@ -42,14 +42,15 @@ Pontos que ainda travam o desenho do Município:
 
 - O ISS exige **login e senha de pessoa** (CPF do procurador). Um robô teria que guardar essa credencial, o que a Fase 1 evita de propósito. Não há caminho por certificado ou consulta pública registrado para o ISS.
 - **ISS e PGM são consultas separadas e as duas são obrigatórias** (relato de Josué, 2026-12-24). O ISS pode liberar a CND mesmo havendo dívida ativa na PGM, mas aí a certidão emitida **não vale**. Às vezes uma pendência aparece nos dois, às vezes só em um. Consequência: "CND emitida no ISS" **não** significa Município regular. Só vale se a PGM também estiver sem dívida ativa.
-- PGM: acesso público por CNPJ e sem captcha (relato de Josué, 2026-12-24). Se emite certidão ou só lista a dívida ativa, validade, e se mostra valor e vencimento: ?
+- PGM: acesso público por CNPJ e sem captcha, e **não emite CND** (relato de Josué, 2026-12-24). Se mostra valor e vencimento: ?
+- **A consulta ao ISS exige CNPJ e Inscrição Municipal** (relato de Josué, 2026-12-24). Sem IM cadastrada, a empresa não é consultável no ISS: a IM deixa de ser opcional para o Município.
 
 ### Estado — Ceará (só se a empresa tiver IE)
 
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
-| SIGA | ? | **Somente login do procurador**, acessando a empresa. Não há consulta pública utilizável (esclarecido por Josué, 2026-12-24). | Não (relato) | ? | ? | ? | ? | ? | Sim, o procurador acessa a empresa. Quantas empresas não permitem: ? |
-| PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | Público. Pede só a **base do CNPJ** (8 primeiros dígitos). | Não | ? | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA** | ? | ? | ? | ? |
+| SIGA | ? | **Somente login do procurador**, acessando a empresa. Não há consulta pública utilizável (esclarecido por Josué, 2026-12-24). | Não (relato) | **Não emite CND** | Exibe **o valor dos débitos e o vencimento** (Josué, 2026-12-24) | ? | n/a (não emite) | ? | Sim, o procurador acessa a empresa. Quantas empresas não permitem: ? |
+| PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | Público. Pede só a **base do CNPJ** (8 primeiros dígitos). | Não | **Não emite CND** (Josué, 2026-12-24) | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA**. **Já traz as pendências das filiais** (Josué, 2026-12-24). | ? | n/a (não emite) | ? | ? |
 
 ### União
 
@@ -68,12 +69,20 @@ Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na cons
 
 Federal: o acesso é por **certificado + procuração**, não por senha de pessoa. É o caminho mais compatível com robô (já existe `worker/lib/nfe.js` com mTLS e A1), mas depende de a procuração cobrir as 300+ empresas. Josué confirmou que a consulta de pendências fiscais e a emissão ficam na mesma tela do e-CAC. **Confirmado: a tela mostra só as principais pendências.** Vale o mesmo alerta do SIGA: ver só essa tela e dar "sem pendência" pode ser relatório limpo falso. Por isso Receita e PGFN continuam sendo dois órgãos separados e obrigatórios no modelo. **Confirmado por Josué (2026-12-24):** com pendência fora das "principais" o botão de emitir a CND Federal fica bloqueado. Mas, igual ao Município, **pode haver item na dívida ativa (PGFN) que não aparece nas principais, e nesse caso a CND ainda pode ser emitida mesmo existindo pendência.** Conclusão para o desenho: a CND Federal emitida **não prova** que a União está regular. A PGFN (dívida ativa) precisa ser consultada à parte, e é o que o modelo já faz (`receita` e `pgfn` separados).
 
+### Onde sai a CND Estadual (lacuna aberta)
+
+O SIGA e a PGE **não emitem** a CND Estadual. Josué indicou este endereço para ela (2026-12-24): `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao`. **Não verificado:** o trecho `preparar-validacao` da rota sugere validar uma certidão já emitida, não emitir uma nova. A confirmar com Josué: se nessa página ele **emite** ou só **valida**, se pede captcha ou login, e a validade da CND Estadual.
+
+### Filiais
+
+**Cada filial é uma empresa separada no cadastro** (Josué, 2026-12-24), e a PGE consulta pela base do CNPJ e já traz as filiais. Consequência: uma resposta da PGE vale para todas as empresas da mesma base de CNPJ. Hoje o quadro exige registrar a PGE filial por filial. Ajuste de código previsto, **adiado** por decisão de Josué (só documentação por enquanto).
+
 ## Perguntas em aberto do escritório
 
 - [x] "PGF" é a PGFN (dívida ativa da União)? **Sim** (Josué, 2026-12-24).
 - [x] O escritório tem contrato com o Serpro (Integra Contador)? **Não** (Josué, 2026-12-24). Sem contrato, a API oficial não é opção hoje; o federal fica pelo e-CAC com certificado e procuração.
 - [~] Existe máquina ou VM sempre ligada no escritório para rodar o robô? Josué **pode providenciar um computador sempre ligado**, **se um teste com 1 ou 3 empresas seguidas funcionar** (esclarecido em 2026-12-24). Ver "Teste de corte" abaixo.
-- [ ] O sistema contábil que o escritório usa já tem módulo de certidões?
+- [x] O sistema contábil que o escritório usa já tem módulo de certidões? **Não** (Josué, 2026-12-24). Fica descartado o atalho de usar módulo do sistema contábil.
 
 ## Decisão ao fim da Fase 0
 
