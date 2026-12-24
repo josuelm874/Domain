@@ -13595,6 +13595,13 @@ function showContributorRegistrationModal() {
                             <span class="material-icons-sharp" style="font-size:1.1rem;">upload_file</span> Importar planilha
                         </button>
                         <input type="file" id="contributor-import-input" accept=".xlsx,.xls" style="display:none;">
+                        <button type="button" id="contributor-fiscal-export" class="btn-cancel" title="Baixa a lista atual para você preencher Inscrição Estadual, Inscrição Municipal e e-mails do cliente" style="background:var(--color-accent); color:#fff; padding:0.5rem 1rem; font-size:0.85rem; display:flex; align-items:center; gap:0.4rem;">
+                            <span class="material-icons-sharp" style="font-size:1.1rem;">fact_check</span> Exportar p/ preencher IE, IM e e-mails
+                        </button>
+                        <button type="button" id="contributor-fiscal-import-btn" class="btn-cancel" title="Atualiza as empresas já cadastradas (casa por CNPJ). Célula vazia não apaga o que já existe." style="background:var(--color-success); color:#fff; padding:0.5rem 1rem; font-size:0.85rem; display:flex; align-items:center; gap:0.4rem;">
+                            <span class="material-icons-sharp" style="font-size:1.1rem;">upload_file</span> Importar IE, IM e e-mails
+                        </button>
+                        <input type="file" id="contributor-fiscal-import-input" accept=".xlsx,.xls" style="display:none;">
                     </div>
                     <form id="contributor-registration-form">
                         <input type="hidden" id="contributor-edit-id" value="">
@@ -13646,6 +13653,27 @@ function showContributorRegistrationModal() {
                                     <input type="text" id="contributor-iss">
                                     <label for="contributor-iss">ISS</label>
                                     <i class='bx bxs-receipt'></i>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <div class="input-box">
+                                    <input type="text" id="contributor-ie" maxlength="20" autocomplete="off">
+                                    <label for="contributor-ie">Inscrição Estadual (vazio ou ISENTO = sem IE)</label>
+                                    <i class='bx bxs-bank'></i>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <div class="input-box">
+                                    <input type="text" id="contributor-im" maxlength="20" autocomplete="off">
+                                    <label for="contributor-im">Inscrição Municipal</label>
+                                    <i class='bx bxs-city'></i>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <div class="input-box">
+                                    <input type="text" id="contributor-emails" autocomplete="off">
+                                    <label for="contributor-emails">E-mails do cliente (separe por ;)</label>
+                                    <i class='bx bxs-envelope'></i>
                                 </div>
                             </div>
                             <div class="input-group">
@@ -13729,6 +13757,16 @@ function showContributorRegistrationModal() {
             importBtn.addEventListener('click', () => importInput.click());
             importInput.addEventListener('change', handleContributorImport);
         }
+
+        // Regularidade: preencher IE/IM/e-mails das empresas JÁ cadastradas (exporta, preenche, reimporta).
+        const fiscalExportBtn = modal.querySelector('#contributor-fiscal-export');
+        if (fiscalExportBtn) fiscalExportBtn.addEventListener('click', downloadContributorFiscalSheet);
+        const fiscalImportBtn = modal.querySelector('#contributor-fiscal-import-btn');
+        const fiscalImportInput = modal.querySelector('#contributor-fiscal-import-input');
+        if (fiscalImportBtn && fiscalImportInput) {
+            fiscalImportBtn.addEventListener('click', () => fiscalImportInput.click());
+            fiscalImportInput.addEventListener('change', handleContributorFiscalImport);
+        }
     }, 0);
 
     // Adicionar evento de clique fora do modal para fechar
@@ -13804,6 +13842,22 @@ async function loadContributorsList() {
                 </div>
                 ` : ''}
                 <div class="user-detail">
+                    <span class="user-label">Insc. Estadual:</span>
+                    <span class="user-value">${escapeHtml(contributor.inscricaoEstadual || 'Sem IE')}</span>
+                </div>
+                ${contributor.inscricaoMunicipal ? `
+                <div class="user-detail">
+                    <span class="user-label">Insc. Municipal:</span>
+                    <span class="user-value">${escapeHtml(contributor.inscricaoMunicipal)}</span>
+                </div>
+                ` : ''}
+                ${(contributor.emailsCliente || []).length ? `
+                <div class="user-detail">
+                    <span class="user-label">E-mails:</span>
+                    <span class="user-value">${escapeHtml(contributor.emailsCliente.join('; '))}</span>
+                </div>
+                ` : ''}
+                <div class="user-detail">
                     <span class="user-label">Cadastrado em:</span>
                     <span class="user-value">${new Date(contributor.createdAt).toLocaleDateString('pt-BR')}</span>
                 </div>
@@ -13867,8 +13921,11 @@ async function editContributor(contributorId) {
     document.getElementById('contributor-regime').value = contributor.regime || '';
     document.getElementById('contributor-municipio').value = contributor.municipio || '';
     document.getElementById('contributor-iss').value = contributor.iss || '';
+    document.getElementById('contributor-ie').value = contributor.inscricaoEstadual || '';
+    document.getElementById('contributor-im').value = contributor.inscricaoMunicipal || '';
+    document.getElementById('contributor-emails').value = (contributor.emailsCliente || []).join('; ');
     document.getElementById('contributor-password').value = '';
-    
+
     // Atualizar título e botão
     document.getElementById('contributor-form-title').textContent = 'Editar Contribuinte';
     document.getElementById('contributor-submit-btn').textContent = 'Salvar Alterações';
@@ -13900,8 +13957,11 @@ function cancelEditContributor() {
     document.getElementById('contributor-regime').value = '';
     document.getElementById('contributor-municipio').value = '';
     document.getElementById('contributor-iss').value = '';
+    document.getElementById('contributor-ie').value = '';
+    document.getElementById('contributor-im').value = '';
+    document.getElementById('contributor-emails').value = '';
     document.getElementById('contributor-password').value = '';
-    
+
     // Restaurar título e botão
     document.getElementById('contributor-form-title').textContent = 'Cadastrar Novo Contribuinte';
     document.getElementById('contributor-submit-btn').textContent = 'Cadastrar Contribuinte';
@@ -13980,11 +14040,21 @@ async function handleContributorRegistration(e) {
     const regime = document.getElementById('contributor-regime').value.trim();
     const municipio = document.getElementById('contributor-municipio').value.trim();
     const iss = document.getElementById('contributor-iss').value.trim();
+    // Regularidade: IE vazia ou "ISENTO" significa que o Estado não se aplica (ver regularidade-core.js).
+    const inscricaoEstadual = document.getElementById('contributor-ie').value.trim().toUpperCase();
+    const inscricaoMunicipal = document.getElementById('contributor-im').value.trim();
+    const emailsParsed = window.RegularidadeCore.normalizarEmails(document.getElementById('contributor-emails').value);
     const password = document.getElementById('contributor-password').value;
 
     // Validações de campos obrigatórios
     if (!codigo || !razaoSocial || !cnpj || !atividade || !regime || !municipio) {
         alert('Por favor, preencha todos os campos obrigatórios (marcados com *).');
+        return;
+    }
+
+    // E-mail inválido não pode passar em silêncio: o relatório iria para o endereço errado.
+    if (emailsParsed.invalidos.length) {
+        alert('E-mail(s) inválido(s): ' + emailsParsed.invalidos.join(', '));
         return;
     }
 
@@ -14036,6 +14106,9 @@ async function handleContributorRegistration(e) {
             regime: regime,
             municipio: municipio,
             iss: iss || null,
+            inscricaoEstadual: inscricaoEstadual || null,
+            inscricaoMunicipal: inscricaoMunicipal || null,
+            emailsCliente: emailsParsed.validos,
             // Atualizar senha apenas se foi informada
             password: passwordHash || existingContributor.password,
             updatedAt: new Date().toISOString(),
@@ -14065,6 +14138,9 @@ async function handleContributorRegistration(e) {
         regime: regime,
         municipio: municipio,
         iss: iss || null,
+        inscricaoEstadual: inscricaoEstadual || null,
+        inscricaoMunicipal: inscricaoMunicipal || null,
+        emailsCliente: emailsParsed.validos,
         passwordHash: passwordHash,
         createdAt: new Date().toISOString(),
         createdBy: window.currentUser
@@ -14083,6 +14159,9 @@ async function handleContributorRegistration(e) {
     document.getElementById('contributor-regime').value = '';
     document.getElementById('contributor-municipio').value = '';
     document.getElementById('contributor-iss').value = '';
+    document.getElementById('contributor-ie').value = '';
+    document.getElementById('contributor-im').value = '';
+    document.getElementById('contributor-emails').value = '';
     document.getElementById('contributor-password').value = '';
 
     // Recarregar lista de contribuintes
@@ -14095,8 +14174,8 @@ async function handleContributorRegistration(e) {
 // mesma ordem do arquivo "Cadastro de Contribuinte.xlsx"). Inclui uma linha de exemplo.
 function downloadContributorTemplate() {
     try {
-        const headers = ['Código', 'Razão Social', 'CNPJ', 'Atividade', 'Regime', 'Município', 'ISS', 'Senha'];
-        const exemplo = ['001', 'EMPRESA EXEMPLO LTDA', '12345678000190', 'Comércio', 'Simples Nacional', 'Fortaleza', '', ''];
+        const headers = ['Código', 'Razão Social', 'CNPJ', 'Atividade', 'Regime', 'Município', 'ISS', 'Inscrição Estadual', 'Inscrição Municipal', 'E-mails', 'Senha'];
+        const exemplo = ['001', 'EMPRESA EXEMPLO LTDA', '12345678000190', 'Comércio', 'Simples Nacional', 'Fortaleza', '', '', '', 'contato@exemplo.com.br; fiscal@exemplo.com.br', ''];
         const ws = XLSX.utils.aoa_to_sheet([headers, exemplo]);
         ws['!cols'] = headers.map(() => ({ wch: 20 }));
         const wb = XLSX.utils.book_new();
@@ -14142,10 +14221,13 @@ async function handleContributorImport(event) {
             regime: col(['regime']),
             municipio: col(['municipio']),
             iss: col(['iss']),
+            ie: col(['inscricao estadual', 'ie']),
+            im: col(['inscricao municipal', 'im']),
+            emails: col(['e-mails', 'emails', 'e-mail', 'email']),
             senha: col(['senha', 'password']),
         };
         if (idx.codigo < 0 || idx.razaoSocial < 0 || idx.cnpj < 0) {
-            alert('Cabeçalho inválido. Use o modelo (colunas Código, Razão Social, CNPJ, Atividade, Regime, Município, ISS, Senha).');
+            alert('Cabeçalho inválido. Use o modelo (colunas Código, Razão Social, CNPJ, Atividade, Regime, Município, ISS, Inscrição Estadual, Inscrição Municipal, E-mails, Senha).');
             return;
         }
 
@@ -14167,6 +14249,9 @@ async function handleContributorImport(event) {
             const regime = get(idx.regime);
             const municipio = get(idx.municipio);
             const iss = get(idx.iss);
+            const ie = get(idx.ie).toUpperCase();
+            const im = get(idx.im);
+            const emailsParsed = window.RegularidadeCore.normalizarEmails(get(idx.emails));
             const senha = get(idx.senha);
 
             // Linha totalmente em branco: ignora silenciosamente.
@@ -14184,12 +14269,19 @@ async function handleContributorImport(event) {
                 ignoradosDup++;
                 continue;
             }
+            if (emailsParsed.invalidos.length) {
+                erros.push(`Linha ${r + 1}: e-mail inválido (${emailsParsed.invalidos.join(', ')})`);
+                continue;
+            }
 
             const passwordHash = senha ? await window.generateSecureHash(senha) : null;
             novos.push({
                 id: Date.now() + r,
                 codigo, razaoSocial, cnpj, atividade, regime, municipio,
                 iss: iss || null,
+                inscricaoEstadual: ie || null,
+                inscricaoMunicipal: im || null,
+                emailsCliente: emailsParsed.validos,
                 passwordHash,
                 createdAt: new Date().toISOString(),
                 createdBy: window.currentUser,
@@ -14213,6 +14305,131 @@ async function handleContributorImport(event) {
     } catch (e) {
         console.error('Erro ao importar contribuintes:', e);
         alert('Não foi possível ler a planilha. Verifique se é um .xlsx válido no formato do modelo.');
+    } finally {
+        input.value = ''; // permite reimportar o mesmo arquivo
+    }
+}
+
+// Exporta TODAS as empresas já cadastradas com Inscrição Estadual, Inscrição Municipal e
+// e-mails como estão hoje. A pessoa preenche as células vazias e reimporta com
+// handleContributorFiscalImport. Razão Social só ajuda a achar a linha; quem manda é o CNPJ.
+async function downloadContributorFiscalSheet() {
+    try {
+        const contributors = await loadDataSync('contributors', []);
+        if (!contributors.length) { alert('Nenhum contribuinte cadastrado.'); return; }
+        const headers = ['CNPJ', 'Razão Social', 'Inscrição Estadual', 'Inscrição Municipal', 'E-mails'];
+        const rows = contributors
+            .slice()
+            .sort((a, b) => String(a.razaoSocial || '').localeCompare(String(b.razaoSocial || ''), 'pt-BR'))
+            .map(c => [
+                String(c.cnpj || ''), // texto: planilha não pode virar notação científica
+                c.razaoSocial || '',
+                c.inscricaoEstadual || '',
+                c.inscricaoMunicipal || '',
+                (c.emailsCliente || []).join('; '),
+            ]);
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        // CNPJ como texto explícito (zero à esquerda e 14 dígitos não podem ser reinterpretados)
+        for (let r = 1; r <= rows.length; r++) {
+            const cell = ws['A' + (r + 1)];
+            if (cell) { cell.t = 's'; cell.z = '@'; }
+        }
+        ws['!cols'] = [{ wch: 18 }, { wch: 40 }, { wch: 20 }, { wch: 20 }, { wch: 50 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'IE-IM-Emails');
+        XLSX.writeFile(wb, 'Contribuintes - IE, IM e e-mails.xlsx');
+    } catch (e) {
+        console.error('Erro ao exportar contribuintes:', e);
+        alert('Não foi possível gerar a planilha. Tente novamente.');
+    }
+}
+
+// Atualiza Inscrição Estadual, Inscrição Municipal e e-mails de empresas JÁ cadastradas.
+// Casa por CNPJ; CNPJ que não existe no cadastro é só reportado (nunca cria empresa por aqui).
+// Célula vazia não apaga o que já está cadastrado (regra em RegularidadeCore.mesclarCadastroFiscal).
+async function handleContributorFiscalImport(event) {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        if (!ws) { alert('A planilha está vazia ou em formato inválido.'); return; }
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+        if (matrix.length < 2) { alert('A planilha não contém linhas de dados.'); return; }
+
+        const norm = (s) => String(s || '').trim().toLowerCase()
+            .normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const header = matrix[0].map(norm);
+        const col = (names) => {
+            for (const n of names) { const i = header.indexOf(n); if (i >= 0) return i; }
+            return -1;
+        };
+        const idx = {
+            cnpj: col(['cnpj']),
+            ie: col(['inscricao estadual', 'ie']),
+            im: col(['inscricao municipal', 'im']),
+            emails: col(['e-mails', 'emails', 'e-mail', 'email']),
+        };
+        if (idx.cnpj < 0 || (idx.ie < 0 && idx.im < 0 && idx.emails < 0)) {
+            alert('Cabeçalho inválido. Use a planilha exportada (colunas CNPJ, Inscrição Estadual, Inscrição Municipal, E-mails).');
+            return;
+        }
+
+        const existing = await loadDataSync('contributors', []);
+        const porCnpj = new Map(existing.map((c, i) => [String(c.cnpj), i]));
+
+        let atualizados = 0, semMudanca = 0;
+        const naoEncontrados = [];
+        const erros = [];
+
+        for (let r = 1; r < matrix.length; r++) {
+            const row = matrix[r] || [];
+            const get = (i) => (i >= 0 && row[i] != null ? String(row[i]).trim() : '');
+            const cnpj = get(idx.cnpj).replace(/\D/g, '');
+            if (!cnpj) continue; // linha em branco
+            if (cnpj.length !== 14) { erros.push(`Linha ${r + 1}: CNPJ inválido (${cnpj})`); continue; }
+
+            const pos = porCnpj.get(cnpj);
+            if (pos === undefined) { naoEncontrados.push(`Linha ${r + 1}: ${cnpj}`); continue; }
+
+            const res = window.RegularidadeCore.mesclarCadastroFiscal(existing[pos], {
+                ie: get(idx.ie), im: get(idx.im), emails: get(idx.emails),
+            });
+            if (res.emailsInvalidos.length) {
+                erros.push(`Linha ${r + 1}: e-mail inválido (${res.emailsInvalidos.join(', ')})`);
+            }
+            if (res.alterado) {
+                existing[pos] = Object.assign(res.contribuinte, {
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: window.currentUser,
+                });
+                atualizados++;
+            } else {
+                semMudanca++;
+            }
+        }
+
+        if (atualizados > 0) {
+            await saveDataSync('contributors', existing);
+            await loadContributorsList();
+        }
+
+        let msg = `Importação concluída.\n\n${atualizados} empresa(s) atualizada(s).\n${semMudanca} sem mudança.`;
+        if (naoEncontrados.length) {
+            msg += `\n${naoEncontrados.length} CNPJ(s) fora do cadastro (nada foi criado):\n` + naoEncontrados.slice(0, 5).join('\n');
+            if (naoEncontrados.length > 5) msg += `\n... e mais ${naoEncontrados.length - 5}.`;
+        }
+        if (erros.length) {
+            msg += `\n${erros.length} aviso(s):\n` + erros.slice(0, 8).join('\n');
+            if (erros.length > 8) msg += `\n... e mais ${erros.length - 8}.`;
+        }
+        alert(msg);
+    } catch (e) {
+        console.error('Erro ao importar IE/IM/e-mails:', e);
+        alert('Não foi possível ler a planilha. Use a planilha exportada pelo sistema.');
     } finally {
         input.value = ''; // permite reimportar o mesmo arquivo
     }
