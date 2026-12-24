@@ -56,7 +56,7 @@ Pontos que ainda travam o desenho do Município:
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
 | Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração**. Menu "consultar pendências fiscais" (relato de Josué, 2026-12-24) | ? | Emite pela mesma tela de pendências fiscais (relato). Tem código de autenticidade: ? | Mostra **só as principais pendências** (confirmado por Josué, 2026-12-24). Não lista tudo. Se traz valor, vencimento e tributo: ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
-| PGFN (confirmar se o "PGF" do processo é a PGFN) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Ao entrar, o e-CAC já abre no perfil do procurador: é preciso **trocar o perfil para a empresa** (igual nas consultas fiscais) e depois abrir a **dívida ativa** para ver o resultado (relato de Josué, 2026-12-24). Serve para saber se há dívida ativa da União | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
+| PGFN (o "PGF" do processo é a PGFN, confirmado) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Ao entrar, o e-CAC já abre no perfil do procurador: é preciso **trocar o perfil para a empresa** (igual nas consultas fiscais) e depois abrir a **dívida ativa** para ver o resultado (relato de Josué, 2026-12-24). Serve para saber se há dívida ativa da União | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
 
 Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 
@@ -70,7 +70,7 @@ Federal: o acesso é por **certificado + procuração**, não por senha de pesso
 
 ## Perguntas em aberto do escritório
 
-- [ ] "PGF" é a PGFN (dívida ativa da União)?
+- [x] "PGF" é a PGFN (dívida ativa da União)? **Sim** (Josué, 2026-12-24).
 - [x] O escritório tem contrato com o Serpro (Integra Contador)? **Não** (Josué, 2026-12-24). Sem contrato, a API oficial não é opção hoje; o federal fica pelo e-CAC com certificado e procuração.
 - [ ] Existe máquina ou VM sempre ligada no escritório para rodar o robô?
 - [ ] O sistema contábil que o escritório usa já tem módulo de certidões?
