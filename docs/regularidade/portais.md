@@ -48,7 +48,7 @@ Pontos que ainda travam o desenho do Município:
 
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
-| SIGA | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+| SIGA | ? | Relato (ambíguo, a esclarecer): consulta pública por CNPJ e, "somente", login do procurador acessando a empresa. Qual dos dois serve para consultar e qual para emitir: ? | Não (relato de Josué, 2026-12-24) | ? | ? | ? | ? | ? | Login do procurador acessa a empresa (a confirmar) |
 | PGE | ? | ? | ? | ? | ? | ? | ? | ? | ? |
 
 ### União
