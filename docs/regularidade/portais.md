@@ -33,8 +33,16 @@ Salve, para cada teste, um print e o PDF/tela de resultado (sem dados de cliente
 
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
-| ISS / SEFIN | ? | ? | ? | ? | ? | ? | ? | ? | ? |
-| PGM | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+| ISS / SEFIN | `https://iss.fortaleza.ce.gov.br/grpfor/login.seam` (depois do login: relatório de situação fiscal) | Login com CPF e senha do procurador do escritório. Em alguns casos, login da própria empresa (quando a empresa não vinculou o contador). | Não observado até agora | PDF sai na hora, para salvar. **Sem código de autenticidade.** | Botão de emissão da CND fica bloqueado. O relatório de situação fiscal mostra as pendências; se traz valor e vencimento: ? | Existe. Quais são: ? | ~1 a 2 meses (aproximado; confirmar na certidão). O escritório reemite todo mês. | Nenhum limite observado | Sim, por vínculo do contador à empresa. Nem todas as empresas vincularam (quantas: ?). |
+| PGM | `https://portal.pgm.fortaleza.ce.gov.br/consultar/debitos/em_aberto` | ? | ? | ? | Consulta de dívida ativa do município (débitos em aberto). Se lista valor e vencimento: ? | ? | ? | ? | ? |
+
+Origem das respostas do Município: relato de Josué em 2026-12-24, do uso de rotina. **Não** foi um teste com os 3 CNPJs. A URL do ISS foi gravada sem o `jsessionid` e o `cid` da sessão, que expiram e não são parte do endereço.
+
+Pontos que ainda travam o desenho do Município:
+
+- O ISS exige **login e senha de pessoa** (CPF do procurador). Um robô teria que guardar essa credencial, o que a Fase 1 evita de propósito. Não há caminho por certificado ou consulta pública registrado para o ISS.
+- A CND Municipal sai do ISS. Se o ISS **já considera** a dívida ativa da PGM antes de liberar o botão: ?
+- Acesso e captcha da PGM: ?
 
 ### Estado — Ceará (só se a empresa tiver IE)
 
@@ -49,6 +57,8 @@ Salve, para cada teste, um print e o PDF/tela de resultado (sem dados de cliente
 |---|---|---|---|---|---|---|---|---|---|
 | Receita Federal | ? | ? | ? | ? | ? | ? | ? | ? | ? |
 | PGFN (confirmar se o "PGF" do processo é a PGFN) | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+
+Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na consulta federal por empresa há espera de ~30 segundos entre uma consulta e outra. Não há limite de quantidade. Dá para consultar como procurador ou como a própria empresa; ele usa o procurador na maior parte das vezes. Qual portal (Receita, PGFN ou os dois) e se a espera é regra do portal: ?
 
 ## Perguntas em aberto do escritório
 
