@@ -55,8 +55,8 @@ Pontos que ainda travam o desenho do Município:
 
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
-| Receita Federal | ? | ? | ? | ? | ? | ? | ? | ? | ? |
-| PGFN (confirmar se o "PGF" do processo é a PGFN) | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+| Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração** (relato de Josué, 2026-12-24) | ? | ? | ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
+| PGFN (confirmar se o "PGF" do processo é a PGFN) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Serve para saber se há **dívida ativa da União** (relato de Josué, 2026-12-24) | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
 
 Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 
@@ -65,6 +65,8 @@ Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 - PGE: pública, sem captcha, consulta pela base do CNPJ (relato de Josué, 2026-12-24). Como a consulta é pela base, ela pode cobrir matriz e filiais juntas. O que a resposta mostra por estabelecimento, se emite certidão e a validade: ?
 
 Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na consulta federal por empresa há espera de ~30 segundos entre uma consulta e outra. Não há limite de quantidade. Dá para consultar como procurador ou como a própria empresa; ele usa o procurador na maior parte das vezes. Qual portal (Receita, PGFN ou os dois) e se a espera é regra do portal: ?
+
+Federal: o acesso é por **certificado + procuração**, não por senha de pessoa. É o caminho mais compatível com robô (já existe `worker/lib/nfe.js` com mTLS e A1), mas depende de a procuração cobrir as 300+ empresas. Ainda não sei se a Receita emite a CND Federal nesse mesmo acesso ou por outro portal.
 
 ## Perguntas em aberto do escritório
 
