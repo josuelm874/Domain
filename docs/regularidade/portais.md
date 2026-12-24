@@ -51,7 +51,7 @@ Pontos que ainda travam o desenho do Município:
 |---|---|---|---|---|---|---|---|---|---|
 | SIGA | ? | **Somente login do procurador**, acessando a empresa. Não há consulta pública utilizável (esclarecido por Josué, 2026-12-24). | Não (relato) | **Não emite CND** | Exibe **o valor dos débitos e o vencimento** (Josué, 2026-12-24) | ? | n/a (não emite) | ? | Sim, o procurador acessa a empresa. Quantas empresas não permitem: ? |
 | PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | Público. Pede só a **base do CNPJ** (8 primeiros dígitos). | Não | **Não emite CND** (Josué, 2026-12-24) | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA**. **Já traz as pendências das filiais** (Josué, 2026-12-24). | ? | n/a (não emite) | ? | ? |
-| SEFAZ-CE (emissão da CND Estadual) | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao` | ? (o nome `consultapublica` sugere acesso público, **não confirmado**) | ? | **Emite a CND Estadual** (Josué, 2026-12-24) | ? | ? | ? | ? | ? |
+| SEFAZ-CE (emissão da CND Estadual) | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao` | **Público: pede só o CNPJ** (relato de Josué, 2026-12-24) | **Não** (relato; não testado em volume) | **Emite a CND Estadual** (Josué, 2026-12-24) | ? | ? | ? | ? | ? |
 
 ### União
 
@@ -60,7 +60,7 @@ Pontos que ainda travam o desenho do Município:
 | Receita Federal | e-CAC (URL: ?) | **e-CAC com certificado digital + procuração**. Menu "consultar pendências fiscais" (relato de Josué, 2026-12-24) | ? | Emite pela mesma tela de pendências fiscais (relato). Tem código de autenticidade: ? | Mostra **só as principais pendências** (confirmado por Josué, 2026-12-24). Não lista tudo. Se traz valor, vencimento e tributo: ? | ? | ? | Ver relato solto abaixo (~30 s entre consultas) | Procuração e-CAC (relato). Quantas empresas sem procuração: ? |
 | PGFN (o "PGF" do processo é a PGFN, confirmado) | Acessada **pelo e-CAC** (URL: ?) | Pelo e-CAC, com a mesma procuração. Ao entrar, o e-CAC já abre no perfil do procurador: é preciso **trocar o perfil para a empresa** (igual nas consultas fiscais) e depois abrir a **dívida ativa** para ver o resultado (relato de Josué, 2026-12-24). Serve para saber se há dívida ativa da União | ? | ? | ? | ? | ? | ? | Mesma procuração do e-CAC (a confirmar) |
 
-Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24). A CND Estadual **não sai pelo SIGA nem pela PGE**: sai na página da SEFAZ-CE da tabela acima (acesso, captcha e validade ainda `?`):
+Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24). A CND Estadual **não sai pelo SIGA nem pela PGE**: sai na página da SEFAZ-CE da tabela acima, que pede só o CNPJ e não tem captcha (validade ainda `?`):
 
 - O SIGA só se acessa com **login do procurador**, o mesmo tipo de credencial de pessoa do ISS. Um robô teria que guardar essa senha.
 - A PGE **não substitui** o SIGA: ela mostra a dívida ativa, mas não todas as pendências do SIGA. Por isso os dois órgãos continuam obrigatórios, e consultar só a PGE (que talvez seja pública) deixaria passar pendência. Isso é o "relatório limpo falso".
@@ -97,6 +97,7 @@ Preencha depois do mapeamento:
 - **O obstáculo real não é captcha**, são dois outros:
   1. **Senha de pessoa** (ISS e SIGA): um robô teria que guardar o login do procurador, ou o humano entra e o robô só prepara.
   2. **Telas parciais:** o e-CAC mostra só as principais pendências, e a CND emitida não prova regularidade em nenhuma das três esferas. Cada esfera precisa dos dois órgãos.
+- **Atualização (2026-12-24):** a CND Estadual sai em página pública, só com CNPJ e sem captcha. Caminhos **sem senha de pessoa**: PGM, PGE, SEFAZ-CE (emite), Receita e PGFN. **Com senha de pessoa**: ISS (emite o Município) e SIGA (só consulta). Sem captcha relatado em nenhum órgão, mas nada foi testado em volume.
 - **Opção (c) é a candidata:** automatizar o que tem caminho por certificado ou público (PGM, PGE, Receita, PGFN) e manter ISS e SIGA manuais, até decidir sobre guardar a senha. Isso é uma proposta minha, ainda não decidida por Josué.
 
 ### Teste de corte (condição de Josué para providenciar a máquina)
