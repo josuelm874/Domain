@@ -1231,6 +1231,9 @@
         else if (page === 'sped') {
             createSpedPage(mainContent);
         }
+        else if (page === 'regularidade') {
+            createRegularidadePage(mainContent);
+        }
         else if (page === 'corretor-fiscal') {
             createCorretorFiscalPage(mainContent);
         }
