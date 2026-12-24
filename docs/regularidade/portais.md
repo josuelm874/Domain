@@ -71,7 +71,7 @@ Federal: o acesso é por **certificado + procuração**, não por senha de pesso
 ## Perguntas em aberto do escritório
 
 - [ ] "PGF" é a PGFN (dívida ativa da União)?
-- [ ] O escritório tem contrato com o Serpro (Integra Contador)? Qual o custo por consulta?
+- [x] O escritório tem contrato com o Serpro (Integra Contador)? **Não** (Josué, 2026-12-24). Sem contrato, a API oficial não é opção hoje; o federal fica pelo e-CAC com certificado e procuração.
 - [ ] Existe máquina ou VM sempre ligada no escritório para rodar o robô?
 - [ ] O sistema contábil que o escritório usa já tem módulo de certidões?
 
