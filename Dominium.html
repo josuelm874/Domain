@@ -119,6 +119,10 @@
                         <span class="material-icons-sharp">healing</span>
                         <h3>Corretor Fiscal</h3>
                     </a>
+                    <a href="#" data-page="regularidade">
+                        <span class="material-icons-sharp">verified_user</span>
+                        <h3>Regularidade</h3>
+                    </a>
                     <a href="#" data-page="settings">
                         <span class="material-icons-sharp">settings</span>
                         <h3>Configura&ccedil;&otilde;es</h3>
@@ -274,7 +278,10 @@
     <script src="assets/js/corretor-fiscal.js?v=20260624"></script>
     <!-- Checagem de Transferências (matriz x filiais) -->
     <script src="assets/js/transf-check.js?v=20260825b"></script>
-    <script src="assets/js/app.js?v=20260911b"></script>
+    <!-- Regularidade fiscal (CND): regras puras. Precisa vir ANTES do app.js, que usa RegularidadeCore no cadastro. -->
+    <script src="assets/js/regularidade-core.js?v=20261224a"></script>
+    <script src="assets/js/app.js?v=20261224a"></script>
+    <script src="assets/js/regularidade.js?v=20261224a"></script>
     
     <!-- Script de verificação e debug -->
     <script>
