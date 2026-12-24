@@ -9,7 +9,10 @@
  *   - esfera ainda não consultada é PENDENTE e status desconhecido é INDETERMINADO — nenhum
  *     dos dois vira "sem débito" e ambos bloqueiam o envio ao cliente (`podeEnviarAoCliente`);
  *   - "sem Inscrição Estadual" é DERIVADO do cadastro (`temIE`), nunca gravado: gravar
- *     duplicaria o dado e ele divergiria do cadastro.
+ *     duplicaria o dado e ele divergiria do cadastro;
+ *   - o resultado é gravado POR ÓRGÃO (ISS, PGM, SIGA, PGE, Receita, PGFN) e a esfera é
+ *     CALCULADA a partir dos dois órgãos dela. CND do ISS emitida com dívida ativa na PGM não
+ *     vale, então "emitida" numa esfera só existe se os dois órgãos estiverem emitidos.
  * ------------------------------------------------------------------------------------------------ */
 (function (global) {
     'use strict';
@@ -24,6 +27,16 @@
     });
 
     const ESFERAS = Object.freeze(['municipal', 'estadual', 'federal']);
+
+    // Órgãos de cada esfera. Os DOIS são obrigatórios para a esfera ser regular. Se algum dia
+    // um órgão deixar de ser exigido, é só tirá-lo daqui: tudo o mais (esfera, envio, resumo,
+    // tela) deriva desta tabela. (A migration também tem a lista: manter as duas iguais.)
+    const ORGAOS = Object.freeze({
+        municipal: Object.freeze(['iss', 'pgm']),
+        estadual: Object.freeze(['siga', 'pge']),
+        federal: Object.freeze(['receita', 'pgfn']),
+    });
+    const ORGAOS_LISTA = Object.freeze(ESFERAS.flatMap((e) => ORGAOS[e]));
 
     const STATUS_VALIDOS = new Set(Object.values(STATUS));
 
@@ -54,9 +67,14 @@
         return esfera === 'estadual' ? temIE(contribuinte) : true;
     }
 
-    // Status efetivo de uma empresa numa esfera, dada a linha gravada (ou nada).
-    function statusDaEsfera(contribuinte, esfera, linha) {
-        if (!aplicavel(contribuinte, esfera)) return STATUS.PULADA;
+    function esferaDoOrgao(orgao) {
+        for (const e of ESFERAS) if (ORGAOS[e].includes(orgao)) return e;
+        throw new Error('Órgão desconhecido: ' + orgao);
+    }
+
+    // Status efetivo de uma empresa num ÓRGÃO, dada a linha gravada (ou nada).
+    function statusDoOrgao(contribuinte, orgao, linha) {
+        if (!aplicavel(contribuinte, esferaDoOrgao(orgao))) return STATUS.PULADA;
         if (!linha) return STATUS.PENDENTE;
         const s = linha.status;
         // PULADA gravada com a esfera aplicável é linha velha (a empresa ganhou IE depois).
@@ -70,26 +88,46 @@
         return status === STATUS.EMITIDA || status === STATUS.PULADA;
     }
 
-    // Índice cnpj|esfera -> linha, para não varrer o array por empresa (300+ x 3 esferas).
+    // Índice cnpj|órgão -> linha, para não varrer o array por empresa (300+ x 6 órgãos).
     function indexarLinhas(linhas) {
         const idx = new Map();
         for (const l of linhas || []) {
             if (!l) continue;
-            idx.set(cnpjDigitos(l.cnpj) + '|' + l.esfera, l);
+            idx.set(cnpjDigitos(l.cnpj) + '|' + l.orgao, l);
         }
         return idx;
     }
 
-    function statusDaEmpresa(contribuinte, esfera, idx) {
-        return statusDaEsfera(contribuinte, esfera, idx.get(cnpjDigitos(contribuinte && contribuinte.cnpj) + '|' + esfera));
+    function comoIndice(linhasOuIndice) {
+        return linhasOuIndice instanceof Map ? linhasOuIndice : indexarLinhas(linhasOuIndice);
     }
 
-    // Pode ir para o cliente quando toda esfera aplicável já foi consultada com resultado
-    // conclusivo. IMPEDIDA e EMITIDA_COM_RESSALVA não bloqueiam: entram no relatório de pendências.
-    function podeEnviarAoCliente(contribuinte, linhas) {
-        const idx = indexarLinhas(linhas);
-        return ESFERAS.every((esfera) => {
-            const s = statusDaEmpresa(contribuinte, esfera, idx);
+    function statusDoOrgaoNoIndice(contribuinte, orgao, idx) {
+        return statusDoOrgao(contribuinte, orgao, idx.get(cnpjDigitos(contribuinte && contribuinte.cnpj) + '|' + orgao));
+    }
+
+    // Do pior para o melhor. A esfera assume o pior status entre os seus órgãos, então só é
+    // EMITIDA se todos forem EMITIDA. Dívida conhecida (IMPEDIDA) pesa mais que "não sei".
+    const PRECEDENCIA = [
+        STATUS.IMPEDIDA, STATUS.INDETERMINADO, STATUS.PENDENTE, STATUS.EMITIDA_COM_RESSALVA, STATUS.EMITIDA,
+    ];
+
+    function statusDaEsfera(contribuinte, esfera, linhasOuIndice) {
+        checarEsfera(esfera);
+        if (!aplicavel(contribuinte, esfera)) return STATUS.PULADA;
+        const idx = comoIndice(linhasOuIndice);
+        const statuses = ORGAOS[esfera].map((o) => statusDoOrgaoNoIndice(contribuinte, o, idx));
+        for (const s of PRECEDENCIA) if (statuses.includes(s)) return s;
+        return STATUS.INDETERMINADO; // inalcançável: statusDoOrgao só devolve os estados acima
+    }
+
+    // Pode ir para o cliente quando todo ÓRGÃO aplicável já foi consultado com resultado
+    // conclusivo. IMPEDIDA e EMITIDA_COM_RESSALVA não bloqueiam: entram no relatório de
+    // pendências. Olha o órgão, não a esfera: ISS impedida + PGM nunca consultada não envia.
+    function podeEnviarAoCliente(contribuinte, linhasOuIndice) {
+        const idx = comoIndice(linhasOuIndice);
+        return ORGAOS_LISTA.every((orgao) => {
+            const s = statusDoOrgaoNoIndice(contribuinte, orgao, idx);
             return s !== STATUS.PENDENTE && s !== STATUS.INDETERMINADO;
         });
     }
@@ -105,19 +143,20 @@
         const porStatus = contadorVazio();
         const porEsfera = {};
         for (const e of ESFERAS) porEsfera[e] = contadorVazio();
+        const porOrgao = {};
+        for (const o of ORGAOS_LISTA) porOrgao[o] = contadorVazio();
         let prontasParaEnvio = 0;
 
         for (const c of contribuintes || []) {
-            let pronta = true;
             for (const esfera of ESFERAS) {
-                const s = statusDaEmpresa(c, esfera, idx);
+                const s = statusDaEsfera(c, esfera, idx);
                 porStatus[s]++;
                 porEsfera[esfera][s]++;
-                if (s === STATUS.PENDENTE || s === STATUS.INDETERMINADO) pronta = false;
             }
-            if (pronta) prontasParaEnvio++;
+            for (const o of ORGAOS_LISTA) porOrgao[o][statusDoOrgaoNoIndice(c, o, idx)]++;
+            if (podeEnviarAoCliente(c, idx)) prontasParaEnvio++;
         }
-        return { empresas: (contribuintes || []).length, porStatus, porEsfera, prontasParaEnvio };
+        return { empresas: (contribuintes || []).length, porStatus, porEsfera, porOrgao, prontasParaEnvio };
     }
 
     // E-mails do cliente: aceita texto ("a@x.com; b@y.com") ou lista já pronta.
@@ -193,7 +232,11 @@
         const erros = [];
         if (cnpjDigitos(x.cnpj).length !== 14) erros.push('CNPJ deve ter 14 dígitos.');
         if (!competenciaValida(x.competencia)) erros.push('Competência inválida (use AAAA-MM).');
-        if (!ESFERAS.includes(x.esfera)) erros.push('Esfera inválida.');
+        if (!ORGAOS_LISTA.includes(x.orgao)) {
+            erros.push('Órgão inválido.');
+        } else if (x.esfera != null && x.esfera !== esferaDoOrgao(x.orgao)) {
+            erros.push('A esfera não corresponde ao órgão.');
+        }
         if (!STATUS_VALIDOS.has(x.status) || x.status === STATUS.PULADA) {
             erros.push('Status inválido.');
         } else if (STATUS_QUE_EXIGEM_MOTIVO.includes(x.status) && !String(x.motivo == null ? '' : x.motivo).trim()) {
@@ -216,9 +259,9 @@
     }
 
     const core = {
-        STATUS, ESFERAS,
-        cnpjDigitos, temIE, aplicavel,
-        statusDaEsfera, contaRegular, podeEnviarAoCliente, resumoCompetencia,
+        STATUS, ESFERAS, ORGAOS, ORGAOS_LISTA,
+        cnpjDigitos, temIE, aplicavel, esferaDoOrgao, indexarLinhas,
+        statusDoOrgao, statusDaEsfera, contaRegular, podeEnviarAoCliente, resumoCompetencia,
         normalizarEmails, mesclarCadastroFiscal, validarResultado, STATUS_QUE_EXIGEM_MOTIVO,
         competenciaValida, competenciaDe,
     };

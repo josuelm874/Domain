@@ -672,13 +672,13 @@ function subscribeCestRealtime(onRemoteUpdate) {
 }
 
 // ==================== REGULARIDADE (tabela regularidade_resultados) ====================
-// Resultado da consulta de CND por empresa x mês x esfera. Tabela própria (não `system_data`):
+// Resultado da consulta de CND por empresa x mês x ÓRGÃO (iss, pgm, siga, pge, receita, pgfn). Tabela própria (não `system_data`):
 // ver supabase/migrations/20261224120000_regularidade_resultados.sql.
 // O cliente Supabase continua privado: a página só enxerga estas duas funções.
 
 const REGULARIDADE_TABELA = 'regularidade_resultados';
 const REGULARIDADE_COLUNAS =
-    'cnpj,competencia,esfera,status,motivo,detalhes,certidao_validade,certidao_ref,origem,tentativas,atualizado_por,atualizado_em';
+    'cnpj,competencia,esfera,orgao,status,motivo,detalhes,certidao_validade,certidao_ref,origem,tentativas,atualizado_por,atualizado_em';
 
 // Tabela ausente = a migration ainda não foi aplicada. Diz isso em vez de um erro técnico.
 function _regularidadeErro(error) {
@@ -690,8 +690,8 @@ function _regularidadeErro(error) {
 }
 
 // Lê todos os resultados de uma competência (AAAA-MM). Pagina porque o PostgREST limita a
-// resposta (padrão 1000 linhas) e 330+ empresas x 3 esferas já passam disso. A ordenação por
-// (cnpj, esfera) é única dentro da competência, então as páginas não repetem nem pulam linhas.
+// resposta (padrão 1000 linhas) e 330+ empresas x 6 órgãos já passam disso. A ordenação por
+// (cnpj, orgao) é única dentro da competência, então as páginas não repetem nem pulam linhas.
 async function listarRegularidade(competencia) {
     if (!supabaseClient || !currentSession) return { error: 'Sem sessão autenticada' };
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(competencia))) return { error: 'Competência inválida' };
@@ -704,7 +704,7 @@ async function listarRegularidade(competencia) {
                 .select(REGULARIDADE_COLUNAS)
                 .eq('competencia', competencia)
                 .order('cnpj', { ascending: true })
-                .order('esfera', { ascending: true })
+                .order('orgao', { ascending: true })
                 .range(de, de + TAM - 1);
             if (error) return { error: _regularidadeErro(error) };
             linhas.push(...data);
@@ -728,7 +728,8 @@ async function salvarRegularidade(r) {
         const payload = {
             cnpj: core.cnpjDigitos(r.cnpj),
             competencia: r.competencia,
-            esfera: r.esfera,
+            esfera: core.esferaDoOrgao(r.orgao), // validarResultado já garantiu que o órgão existe
+            orgao: r.orgao,
             status: r.status,
             motivo: String(r.motivo || '').trim() || null,
             detalhes: Array.isArray(r.detalhes) ? r.detalhes : [],
@@ -738,7 +739,7 @@ async function salvarRegularidade(r) {
         };
         const { data, error } = await supabaseClient
             .from(REGULARIDADE_TABELA)
-            .upsert(payload, { onConflict: 'cnpj,competencia,esfera' })
+            .upsert(payload, { onConflict: 'cnpj,competencia,orgao' })
             .select(REGULARIDADE_COLUNAS)
             .single();
         if (error) return { error: _regularidadeErro(error) };

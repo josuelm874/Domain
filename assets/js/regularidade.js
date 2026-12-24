@@ -1,6 +1,9 @@
 /* ---------------------------------- Regularidade fiscal — página ----------------------------------
  *
- * Quadro mensal: empresa x 3 esferas (Município, Estado, União) com o resultado da consulta de CND.
+ * Quadro mensal: empresa x 3 esferas (Município, Estado, União), cada uma com DOIS órgãos
+ * (ISS+PGM, SIGA+PGE, Receita+PGFN). O resultado é registrado por órgão; a esfera é calculada.
+ * CND do ISS emitida com dívida ativa na PGM não vale, por isso a esfera só fica Emitida se os
+ * dois órgãos estiverem emitidos.
  * Fase 1: quem registra é uma pessoa (origem = "manual"). Não há robô nem credencial de portal aqui.
  *
  * Regras de status vêm de RegularidadeCore (regularidade-core.js); gravação e leitura passam por
@@ -29,19 +32,15 @@
         INDETERMINADO: 'help',
     };
     const ESFERA_ROTULO = { municipal: 'Município', estadual: 'Estado', federal: 'União' };
-    // Órgãos que o setor consulta em cada esfera (ver docs/regularidade/portais.md).
-    const ORGAOS = {
-        municipal: ['ISS/SEFIN', 'PGM'],
-        estadual: ['SIGA', 'PGE'],
-        federal: ['Receita Federal', 'PGFN'],
-    };
+    // Quais órgãos existem e a que esfera pertencem vem de RegularidadeCore.ORGAOS (fonte única).
+    const ORGAO_ROTULO = { iss: 'ISS/SEFIN', pgm: 'PGM', siga: 'SIGA', pge: 'PGE', receita: 'Receita Federal', pgfn: 'PGFN' };
 
     const estado = {
         competencia: '',
         contribuintes: [],     // só com CNPJ de 14 dígitos
         ignorados: 0,          // cadastros sem CNPJ válido (não dá para registrar resultado)
         linhas: [],
-        indice: new Map(),     // cnpj|esfera -> linha
+        indice: new Map(),     // cnpj|órgão -> linha
         podeEditar: false,
         carregando: false,
         erroCarga: '',
@@ -87,15 +86,20 @@
 
     function reindexar() {
         estado.indice = new Map();
-        for (const l of estado.linhas) estado.indice.set(core().cnpjDigitos(l.cnpj) + '|' + l.esfera, l);
+        for (const l of estado.linhas) estado.indice.set(core().cnpjDigitos(l.cnpj) + '|' + l.orgao, l);
     }
 
-    function linhaDe(c, esfera) {
-        return estado.indice.get(core().cnpjDigitos(c.cnpj) + '|' + esfera);
+    function linhaDe(c, orgao) {
+        return estado.indice.get(core().cnpjDigitos(c.cnpj) + '|' + orgao);
     }
 
-    function statusDe(c, esfera) {
-        return core().statusDaEsfera(c, esfera, linhaDe(c, esfera));
+    function statusOrgao(c, orgao) {
+        return core().statusDoOrgao(c, orgao, linhaDe(c, orgao));
+    }
+
+    // Status da esfera = pior status entre os dois órgãos (regra no núcleo).
+    function statusEsfera(c, esfera) {
+        return core().statusDaEsfera(c, esfera, estado.indice);
     }
 
     function hojeISO() {
@@ -147,24 +151,34 @@
             '<span>' + ROTULO[status] + '</span></span>';
     }
 
-    function celula(c, esfera) {
-        const status = statusDe(c, esfera);
-        const linha = linhaDe(c, esfera);
-        if (status === 'PULADA') {
-            return '<td class="reg-cel">' + badge(status) + '</td>';
-        }
-        let extra = '';
+    function extraOrgao(status, linha) {
         if (linha && linha.certidao_validade && (status === 'EMITIDA' || status === 'EMITIDA_COM_RESSALVA')) {
             const vencida = linha.certidao_validade < hojeISO();
-            extra = '<span class="reg-extra' + (vencida ? ' reg-extra-alerta' : '') + '">' +
+            return '<span class="reg-extra' + (vencida ? ' reg-extra-alerta' : '') + '">' +
                 (vencida ? 'vencida em ' : 'válida até ') + esc(fmtData(linha.certidao_validade)) + '</span>';
-        } else if (linha && linha.motivo && (status === 'IMPEDIDA' || status === 'INDETERMINADO')) {
-            extra = '<span class="reg-extra" title="' + esc(linha.motivo) + '">' + esc(linha.motivo) + '</span>';
         }
-        const rotulo = (c.razaoSocial || fmtCnpj(c.cnpj)) + ' — ' + ESFERA_ROTULO[esfera] + ': ' + ROTULO[status];
-        return '<td class="reg-cel"><button type="button" class="reg-cel-btn" data-cnpj="' + esc(c.cnpj) +
-            '" data-esfera="' + esfera + '" aria-label="' + esc(rotulo) + '"' +
-            (estado.podeEditar ? '' : ' disabled') + '>' + badge(status) + extra + '</button></td>';
+        if (linha && linha.motivo && (status === 'IMPEDIDA' || status === 'INDETERMINADO')) {
+            return '<span class="reg-extra" title="' + esc(linha.motivo) + '">' + esc(linha.motivo) + '</span>';
+        }
+        return '';
+    }
+
+    // Uma célula por esfera, com um botão por órgão. A borda da célula mostra a esfera já combinada.
+    function celula(c, esfera) {
+        const statusE = statusEsfera(c, esfera);
+        if (statusE === 'PULADA') {
+            return '<td class="reg-cel reg-esf-pulada">' + badge(statusE) + '</td>';
+        }
+        const botoes = core().ORGAOS[esfera].map((orgao) => {
+            const status = statusOrgao(c, orgao);
+            const rotulo = (c.razaoSocial || fmtCnpj(c.cnpj)) + ' — ' + ORGAO_ROTULO[orgao] + ': ' + ROTULO[status];
+            return '<button type="button" class="reg-cel-btn" data-cnpj="' + esc(c.cnpj) +
+                '" data-orgao="' + orgao + '" aria-label="' + esc(rotulo) + '"' + (estado.podeEditar ? '' : ' disabled') + '>' +
+                '<span class="reg-org-nome">' + esc(ORGAO_ROTULO[orgao]) + '</span>' + badge(status) +
+                extraOrgao(status, linhaDe(c, orgao)) + '</button>';
+        }).join('');
+        return '<td class="reg-cel reg-esf reg-esf-' + statusE.toLowerCase() + '" title="' +
+            esc(ESFERA_ROTULO[esfera] + ': ' + ROTULO[statusE]) + '">' + botoes + '</td>';
     }
 
     function visiveis() {
@@ -189,7 +203,7 @@
             if (filtro === 'todos') return true;
             if (filtro === 'prontas') return core().podeEnviarAoCliente(c, estado.linhas);
             if (filtro === 'bloqueadas') return !core().podeEnviarAoCliente(c, estado.linhas);
-            return core().ESFERAS.some((e) => statusDe(c, e) === filtro);
+            return core().ESFERAS.some((e) => statusEsfera(c, e) === filtro);
         });
     }
 
@@ -202,9 +216,9 @@
         alvo.innerHTML =
             tile('Empresas', r.empresas, 'Cadastros com CNPJ válido') +
             tile('Prontas p/ envio', r.prontasParaEnvio,
-                'Toda esfera aplicável já tem resultado conclusivo. Impedida e com ressalva não bloqueiam: vão para o relatório de pendências.') +
+                'Todo órgão aplicável já tem resultado conclusivo. Impedida e com ressalva não bloqueiam: vão para o relatório de pendências.') +
             ['EMITIDA', 'EMITIDA_COM_RESSALVA', 'IMPEDIDA', 'INDETERMINADO', 'PENDENTE', 'PULADA'].map((s) =>
-                tile(ROTULO[s], r.porStatus[s], 'Consultas (empresa x esfera) neste status')).join('');
+                tile(ROTULO[s], r.porStatus[s], 'Esferas (empresa x Município/Estado/União) neste status. A esfera assume o pior status entre os seus dois órgãos.')).join('');
     }
 
     function pintarTabela() {
@@ -272,14 +286,9 @@
     }
 
     // ------------------------------------------------------------------ modal de registro
-    function linhaDebito(d, esfera) {
-        const orgaos = ORGAOS[esfera];
-        const atual = d && d.orgao ? d.orgao : orgaos[0];
-        const opcoes = (orgaos.includes(atual) ? orgaos : orgaos.concat([atual]))
-            .map((o) => '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+    function linhaDebito(d) {
         const valor = d && typeof d.valor === 'number' ? d.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
         return '<div class="reg-debito">' +
-            '<label>Órgão<select data-f="orgao">' + opcoes + '</select></label>' +
             '<label class="reg-debito-desc">Descrição<input type="text" data-f="descricao" maxlength="300" value="' + esc(d && d.descricao) + '" placeholder="Ex.: ISS 09/2026"></label>' +
             '<label>Valor (R$)<input type="text" inputmode="decimal" data-f="valor" value="' + esc(valor) + '" placeholder="0,00"></label>' +
             '<label>Vencimento<input type="date" data-f="vencimento" value="' + esc(d && d.vencimento) + '"></label>' +
@@ -287,12 +296,13 @@
             '</div>';
     }
 
-    function abrirModal(cnpj, esfera) {
+    function abrirModal(cnpj, orgao) {
         const c = estado.contribuintes.find((x) => x.cnpj === cnpj);
         if (!c || !estado.podeEditar) return;
+        const esfera = core().esferaDoOrgao(orgao);
         if (!core().aplicavel(c, esfera)) return;
-        const linha = linhaDe(c, esfera);
-        const statusAtual = statusDe(c, esfera);
+        const linha = linhaDe(c, orgao);
+        const statusAtual = statusOrgao(c, orgao);
         // Estados que se escolhem à mão. PULADA não entra: é derivada do cadastro.
         const escolhas = ['PENDENTE', 'EMITIDA', 'EMITIDA_COM_RESSALVA', 'IMPEDIDA', 'INDETERMINADO'];
         const detalhes = linha && Array.isArray(linha.detalhes) ? linha.detalhes : [];
@@ -305,9 +315,12 @@
         modal.setAttribute('aria-labelledby', 'reg-modal-titulo');
         modal.innerHTML =
             '<div class="user-registration-modal-content reg-modal-content">' +
-            '<div class="reg-modal-topo"><div><h2 id="reg-modal-titulo">' + esc(ESFERA_ROTULO[esfera]) + ' — ' + esc(estado.competencia) + '</h2>' +
+            '<div class="reg-modal-topo"><div><h2 id="reg-modal-titulo">' + esc(ORGAO_ROTULO[orgao]) + ' · ' + esc(ESFERA_ROTULO[esfera]) + ' — ' + esc(estado.competencia) + '</h2>' +
             '<p>' + esc(c.razaoSocial || '') + ' · ' + esc(fmtCnpj(c.cnpj)) + '</p></div>' +
             '<button type="button" class="reg-fechar" aria-label="Fechar"><span class="material-icons-sharp" aria-hidden="true">close</span></button></div>' +
+            (orgao === 'iss'
+                ? '<p class="reg-aviso">Atenção: CND do ISS emitida <strong>não basta</strong>. Se a PGM tiver dívida ativa, a certidão não vale. Registre também a PGM.</p>'
+                : '') +
             '<form class="reg-form" novalidate>' +
             '<label>Resultado<select name="status">' + escolhas.map((s) =>
                 '<option value="' + s + '"' + (s === statusAtual ? ' selected' : '') + '>' + ROTULO[s] + '</option>').join('') + '</select></label>' +
@@ -316,7 +329,7 @@
             '<label>Validade da certidão<input type="date" name="validade" value="' + esc(linha && linha.certidao_validade) + '"></label>' +
             '<label>Código / nº da certidão<input type="text" name="ref" maxlength="120" value="' + esc(linha && linha.certidao_ref) + '"></label></div>' +
             '<fieldset class="reg-debitos"><legend>Débitos encontrados</legend><div id="reg-debitos-lista">' +
-            detalhes.map((d) => linhaDebito(d, esfera)).join('') +
+            detalhes.map((d) => linhaDebito(d)).join('') +
             '</div><button type="button" class="reg-add" id="reg-add-debito"><span class="material-icons-sharp" aria-hidden="true">add</span> Adicionar débito</button></fieldset>' +
             '<div id="reg-modal-erro" class="reg-msg reg-msg-erro" role="alert" style="display:none"></div>' +
             (linha && linha.atualizado_em
@@ -361,7 +374,7 @@
         modal.addEventListener('mousedown', (e) => { if (e.target === modal) fechar(); });
         modal.querySelector('#reg-add-debito').addEventListener('click', () => {
             const lista = modal.querySelector('#reg-debitos-lista');
-            lista.insertAdjacentHTML('beforeend', linhaDebito(null, esfera));
+            lista.insertAdjacentHTML('beforeend', linhaDebito(null));
             const ult = lista.lastElementChild.querySelector('[data-f="descricao"]');
             if (ult) ult.focus();
         });
@@ -378,12 +391,11 @@
                 const descricao = el.querySelector('[data-f="descricao"]').value.trim();
                 const valorTxt = el.querySelector('[data-f="valor"]').value;
                 const vencimento = el.querySelector('[data-f="vencimento"]').value;
-                const orgao = el.querySelector('[data-f="orgao"]').value;
                 if (!descricao && !String(valorTxt).trim() && !vencimento) continue; // linha em branco
                 const valor = lerValor(valorTxt);
                 if (Number.isNaN(valor)) { mostrarErro('Valor inválido num débito: use o formato 1.234,56.'); return; }
                 if (!descricao) { mostrarErro('Todo débito precisa de uma descrição.'); return; }
-                const item = { orgao, descricao };
+                const item = { descricao };
                 if (valor !== null) item.valor = valor;
                 if (vencimento) item.vencimento = vencimento;
                 detalhesNovos.push(item);
@@ -391,7 +403,7 @@
             const dados = {
                 cnpj: c.cnpj,
                 competencia: estado.competencia,
-                esfera,
+                orgao,
                 status: form.status.value,
                 motivo: form.motivo.value,
                 certidaoValidade: form.validade.value,
@@ -418,8 +430,8 @@
             }
             // Só reflete no quadro se a tela ainda está no mesmo mês em que se gravou.
             if (mesAoSalvar === estado.competencia) {
-                const chave = core().cnpjDigitos(r.linha.cnpj) + '|' + r.linha.esfera;
-                estado.linhas = estado.linhas.filter((l) => core().cnpjDigitos(l.cnpj) + '|' + l.esfera !== chave).concat([r.linha]);
+                const chave = core().cnpjDigitos(r.linha.cnpj) + '|' + r.linha.orgao;
+                estado.linhas = estado.linhas.filter((l) => core().cnpjDigitos(l.cnpj) + '|' + l.orgao !== chave).concat([r.linha]);
                 reindexar();
                 pintar();
             }
@@ -446,7 +458,7 @@
 
         mainContent.innerHTML =
             '<div class="page-header"><div><h1>Regularidade fiscal</h1>' +
-            '<p>Situação das CND por empresa e esfera no mês. Pendente e indeterminado nunca contam como regular.</p></div></div>' +
+            '<p>Situação das CND por empresa e esfera no mês. Cada esfera exige os dois órgãos. Pendente e indeterminado nunca contam como regular.</p></div></div>' +
             '<div class="reg-pagina">' +
             '<div class="reg-barra">' +
             '<label class="reg-campo">Competência<input type="month" id="reg-mes" value="' + esc(estado.competencia) + '"></label>' +
@@ -480,7 +492,7 @@
         }
         document.getElementById('reg-corpo').addEventListener('click', (e) => {
             const b = e.target.closest('.reg-cel-btn');
-            if (b && !b.disabled) abrirModal(b.dataset.cnpj, b.dataset.esfera);
+            if (b && !b.disabled) abrirModal(b.dataset.cnpj, b.dataset.orgao);
         });
 
         pintarFoco();
