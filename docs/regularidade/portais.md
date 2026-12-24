@@ -41,7 +41,7 @@ Origem das respostas do Município: relato de Josué em 2026-12-24, do uso de ro
 Pontos que ainda travam o desenho do Município:
 
 - O ISS exige **login e senha de pessoa** (CPF do procurador). Um robô teria que guardar essa credencial, o que a Fase 1 evita de propósito. Não há caminho por certificado ou consulta pública registrado para o ISS.
-- A CND Municipal sai do ISS. Se o ISS **já considera** a dívida ativa da PGM antes de liberar o botão: ?
+- **ISS e PGM são consultas separadas e as duas são obrigatórias** (relato de Josué, 2026-12-24). O ISS pode liberar a CND mesmo havendo dívida ativa na PGM, mas aí a certidão emitida **não vale**. Às vezes uma pendência aparece nos dois, às vezes só em um. Consequência: "CND emitida no ISS" **não** significa Município regular. Só vale se a PGM também estiver sem dívida ativa.
 - PGM: acesso público por CNPJ e sem captcha (relato de Josué, 2026-12-24). Se emite certidão ou só lista a dívida ativa, validade, e se mostra valor e vencimento: ?
 
 ### Estado — Ceará (só se a empresa tiver IE)
