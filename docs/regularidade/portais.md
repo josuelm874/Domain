@@ -49,7 +49,7 @@ Pontos que ainda travam o desenho do Município:
 | Portal | 1 URL | 2 Acesso | 3 Captcha | 4 PDF | 5 Detalhe da pendência | 6 Estados extras | 7 Validade | 8 Limites | 9 Procuração |
 |---|---|---|---|---|---|---|---|---|---|
 | SIGA | ? | **Somente login do procurador**, acessando a empresa. Não há consulta pública utilizável (esclarecido por Josué, 2026-12-24). | Não (relato) | ? | ? | ? | ? | ? | Sim, o procurador acessa a empresa. Quantas empresas não permitem: ? |
-| PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | ? | ? | ? | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA** | ? | ? | ? | ? |
+| PGE | `https://portaldocontribuinte.pge.ce.gov.br/consulta` | Público. Pede só a **base do CNPJ** (8 primeiros dígitos). | Não | ? | Consulta a dívida ativa do Estado, **mas não mostra todas as pendências do SIGA** | ? | ? | ? | ? |
 
 ### União
 
@@ -62,7 +62,7 @@ Pontos que travam o desenho do Estado (relato de Josué, 2026-12-24):
 
 - O SIGA só se acessa com **login do procurador**, o mesmo tipo de credencial de pessoa do ISS. Um robô teria que guardar essa senha.
 - A PGE **não substitui** o SIGA: ela mostra a dívida ativa, mas não todas as pendências do SIGA. Por isso os dois órgãos continuam obrigatórios, e consultar só a PGE (que talvez seja pública) deixaria passar pendência. Isso é o "relatório limpo falso".
-- Acesso e captcha da PGE: ?
+- PGE: pública, sem captcha, consulta pela base do CNPJ (relato de Josué, 2026-12-24). Como a consulta é pela base, ela pode cobrir matriz e filiais juntas. O que a resposta mostra por estabelecimento, se emite certidão e a validade: ?
 
 Relato solto de Josué (2026-12-24), ainda **não encaixado em portal**: na consulta federal por empresa há espera de ~30 segundos entre uma consulta e outra. Não há limite de quantidade. Dá para consultar como procurador ou como a própria empresa; ele usa o procurador na maior parte das vezes. Qual portal (Receita, PGFN ou os dois) e se a espera é regra do portal: ?
 
