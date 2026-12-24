@@ -72,7 +72,7 @@ Federal: o acesso é por **certificado + procuração**, não por senha de pesso
 
 - [x] "PGF" é a PGFN (dívida ativa da União)? **Sim** (Josué, 2026-12-24).
 - [x] O escritório tem contrato com o Serpro (Integra Contador)? **Não** (Josué, 2026-12-24). Sem contrato, a API oficial não é opção hoje; o federal fica pelo e-CAC com certificado e procuração.
-- [~] Existe máquina ou VM sempre ligada no escritório para rodar o robô? Josué diz que **pode providenciar um computador sempre ligado**, com uma condição que ele escreveu como "se conseguirmos 1 ou 3 seguidas" (2026-12-24). Condição **ambígua, a esclarecer**: ainda não sei se são meses, execuções ou empresas.
+- [~] Existe máquina ou VM sempre ligada no escritório para rodar o robô? Josué **pode providenciar um computador sempre ligado**, **se um teste com 1 ou 3 empresas seguidas funcionar** (esclarecido em 2026-12-24). Ver "Teste de corte" abaixo.
 - [ ] O sistema contábil que o escritório usa já tem módulo de certidões?
 
 ## Decisão ao fim da Fase 0
@@ -82,3 +82,17 @@ Preencha depois do mapeamento:
 - Esferas **com** caminho sem captcha (certificado, procuração ou API): ______
 - Esferas **só** com captcha na consulta pública: ______
 - Se 2 ou mais esferas dependem de captcha: escolher entre (a) pagar API/serviço, (b) comprar ferramenta pronta, (c) automatizar só o que tem caminho por certificado e manter o resto manual.
+
+
+### Rascunho com o que foi relatado (2026-12-24, nada testado nos portais)
+
+- **Sem captcha relatado:** ISS ("até o momento não houve"), PGM, PGE, SIGA. Receita e PGFN entram por certificado + procuração no e-CAC.
+- **Esferas só com captcha na consulta pública:** nenhuma relatada. Pelos relatos, o gate "2 ou mais esferas com captcha" **não dispara**. Isso precisa de teste, porque captcha pode aparecer só em volume.
+- **O obstáculo real não é captcha**, são dois outros:
+  1. **Senha de pessoa** (ISS e SIGA): um robô teria que guardar o login do procurador, ou o humano entra e o robô só prepara.
+  2. **Telas parciais:** o e-CAC mostra só as principais pendências, e a CND emitida não prova regularidade em nenhuma das três esferas. Cada esfera precisa dos dois órgãos.
+- **Opção (c) é a candidata:** automatizar o que tem caminho por certificado ou público (PGM, PGE, Receita, PGFN) e manter ISS e SIGA manuais, até decidir sobre guardar a senha. Isso é uma proposta minha, ainda não decidida por Josué.
+
+### Teste de corte (condição de Josué para providenciar a máquina)
+
+Josué disse que providencia um computador sempre ligado se o teste com **1 ou 3 empresas seguidas** funcionar. O que ainda não está definido: o que conta como "funcionar" e qual órgão o teste cobre. Proposta para decidir junto: escolher 3 CNPJs (um limpo, um com débito, um sem IE), consultar só os órgãos sem senha de pessoa (PGM, PGE, Receita, PGFN) e comparar o resultado do teste com o que Josué vê à mão. Critério de sucesso a combinar.
