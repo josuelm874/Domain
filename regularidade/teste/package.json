@@ -1,0 +1,17 @@
+{
+  "name": "regularidade-teste",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Teste de 3 empresas nos portais publicos (PGM, PGE, SEFAZ-CE). Sondagem local, sem credencial.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "teste": "node teste.mjs",
+    "test": "node test/cnpj.test.mjs && node test/detectar-captcha.test.mjs && node test/roteiro-falso.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}
