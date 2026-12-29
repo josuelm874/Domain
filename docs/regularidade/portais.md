@@ -100,6 +100,16 @@ Preencha depois do mapeamento:
 - **Atualização (2026-12-24):** a CND Estadual sai em página pública, só com CNPJ e sem captcha. Caminhos **sem senha de pessoa**: PGM, PGE, SEFAZ-CE (emite), Receita e PGFN. **Com senha de pessoa**: ISS (emite o Município) e SIGA (só consulta). Sem captcha relatado em nenhum órgão, mas nada foi testado em volume.
 - **Opção (c) é a candidata:** automatizar o que tem caminho por certificado ou público (PGM, PGE, Receita, PGFN) e manter ISS e SIGA manuais, até decidir sobre guardar a senha. Isso é uma proposta minha, ainda não decidida por Josué.
 
+### O que se viu do sandbox em 2026-12-29 (não reproduzido no navegador do escritório)
+
+Uma checagem de leitura, sem enviar CNPJ, a partir do servidor onde roda o assistente (IP de datacenter, cliente HTTP, não navegador):
+
+- **SEFAZ-CE:** a URL respondeu HTTP 200, mas com uma **página de desafio anti-automação com captcha** ("Esta verificação protege o site contra acessos automatizados"), não com a página de emissão. Pode ser proteção que desafia clientes automatizados ou IP de datacenter, e **não** o que Josué vê no navegador do escritório. Fica como risco real para o robô até o teste responder.
+- **PGM:** conexão recusada pelo proxy do sandbox. Diz sobre o sandbox, não sobre o portal.
+- **PGE:** falha de verificação TLS ("unable to get local issuer certificate") no curl. Hipótese **não verificada**: certificado intermediário ausente, que navegadores contornam e clientes HTTP crus não; nesse caso o robô deve usar o Chromium e não requisição direta.
+
+Por isso o teste de 3 empresas roda no computador do escritório: ver `regularidade/teste/README.md`.
+
 ### Teste de corte (condição de Josué para providenciar a máquina)
 
 Josué disse que providencia um computador sempre ligado se o teste com **1 ou 3 empresas seguidas** funcionar. O que ainda não está definido: o que conta como "funcionar" e qual órgão o teste cobre. Proposta para decidir junto: escolher 3 CNPJs (um limpo, um com débito, um sem IE), consultar só os órgãos sem senha de pessoa (PGM, PGE, Receita, PGFN) e comparar o resultado do teste com o que Josué vê à mão. Critério de sucesso a combinar.

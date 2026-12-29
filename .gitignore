@@ -62,3 +62,7 @@ assets/js/config.js
 
 # Cache do hook de design (ferramenta local)
 .impeccable/
+
+# Teste de regularidade (rodada local): CNPJs de clientes e capturas de portal ficam so na maquina
+regularidade/teste/entrada.local.json
+regularidade/teste/saida/

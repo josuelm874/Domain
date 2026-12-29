@@ -1,0 +1,20 @@
+{
+  "_aviso": "Copie para entrada.local.json (esse arquivo NAO vai para o git) e preencha. CNPJ so aqui, nunca em chat nem em commit.",
+  "empresas": [
+    {
+      "rotulo": "limpa",
+      "cnpj": "PREENCHER_14_DIGITOS",
+      "esperado": { "pgm": "sem debito", "pge": "sem debito", "sefaz": "CND emitida" }
+    },
+    {
+      "rotulo": "com_debito",
+      "cnpj": "PREENCHER_14_DIGITOS",
+      "esperado": { "pgm": "com debito", "pge": "sem debito", "sefaz": "CND bloqueada" }
+    },
+    {
+      "rotulo": "filial_ou_sem_ie",
+      "cnpj": "PREENCHER_14_DIGITOS",
+      "esperado": { "pgm": "sem debito", "pge": "sem debito", "sefaz": "CND emitida" }
+    }
+  ]
+}
