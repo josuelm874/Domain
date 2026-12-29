@@ -108,6 +108,16 @@ Uma checagem de leitura, sem enviar CNPJ, a partir do servidor onde roda o assis
 - **PGM:** conexão recusada pelo proxy do sandbox. Diz sobre o sandbox, não sobre o portal.
 - **PGE:** falha de verificação TLS ("unable to get local issuer certificate") no curl. Hipótese **não verificada**: certificado intermediário ausente, que navegadores contornam e clientes HTTP crus não; nesse caso o robô deve usar o Chromium e não requisição direta.
 
+### Relato da primeira sondagem no computador do escritório (2026-12-29)
+
+Relato de Josué, ainda **sem eu ter visto o resumo da sondagem**:
+
+- **SEFAZ-CE:** a sondagem acusou CAPTCHA, mas ele diz que na tela não é captcha: a página pede **marcar CNPJ (e não CPF) antes de digitar**. Provável falso positivo do detector (que contava script de captcha como desafio); não confirmado, falta saber qual marcador disparou. Ficou **em aberto** se a emissão aceita um robô: só a rodada 2 mostra.
+- **PGM:** o campo do CNPJ existe, mas a sondagem não o reconheceu. Causa não confirmada (pode haver escolha de tipo de documento antes, campo em iframe ou atributos fora do esperado).
+- **PGE:** sem relato específico.
+
+A versão 1b do roteiro marca CNPJ antes de digitar, procura o campo também em iframes, separa "desafio" de "presença" de captcha e grava um diagnóstico completo de cada página.
+
 Por isso o teste de 3 empresas roda no computador do escritório: ver `regularidade/teste/README.md`.
 
 ### Teste de corte (condição de Josué para providenciar a máquina)

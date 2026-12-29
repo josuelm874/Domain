@@ -23,6 +23,8 @@ export const PORTAIS_PADRAO = {
     url: 'https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-validacao',
     valor: 'cnpj',
     consulta: false,
+    // Digita o CNPJ no campo (para ver se habilita), mas nunca clica em nada que envie.
+    digitar: true,
   },
 };
 

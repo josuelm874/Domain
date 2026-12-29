@@ -25,12 +25,40 @@ const DESAFIO = `<html><body><form method="post">
 <input type = "text" id="ans" name = "answer" value = "" />
 <button type="submit">submit</button></form></body></html>`;
 
+// Como o SEFAZ-CE foi descrito: escolher CNPJ (e nao CPF) antes de digitar.
+// O campo fica escondido e desabilitado ate a escolha.
+const FORM_TIPO = `<!doctype html><html><body>
+<h1>Consulta</h1>
+<label><input type="radio" name="t" value="cpf"> CPF</label>
+<label><input type="radio" name="t" value="cnpj"> CNPJ</label>
+<div id="area" style="display:none">
+  <label for="d">Número do documento</label><input id="d" name="documento" type="text" disabled>
+  <button onclick="location.href='/resultado?doc='+encodeURIComponent(document.getElementById('d').value)">Consultar</button>
+</div>
+<script>
+  document.querySelectorAll('input[name=t]').forEach((r) => r.addEventListener('change', () => {
+    const d = document.getElementById('d');
+    d.disabled = r.value !== 'cnpj';
+    document.getElementById('area').style.display = r.value === 'cnpj' ? 'block' : 'none';
+  }));
+</script>
+</body></html>`;
+
+// Captcha "so presente": texto de script sem nada na tela. Nao e desafio.
+const SCRIPT_PASSIVO = `${FORM('/resultado').replace('</body>', '<script type="text/plain" data-src="https://www.google.com/recaptcha/api.js"></script></body>')}`;
+// Widget grande e visivel (como o checkbox do reCAPTCHA v2): desafio.
+const WIDGET_VISIVEL = FORM('/resultado').replace('<h1>', '<div class="g-recaptcha" style="width:304px;height:78px;border:1px solid #999"></div><h1>');
+
 const acessos = [];
 const servidor = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   acessos.push({ caminho: url.pathname, doc: url.searchParams.get('doc') });
   if (url.pathname === '/quebrado') return req.socket.destroy();
   res.setHeader('content-type', 'text/html; charset=utf-8');
+  if (url.pathname === '/form-tipo') return res.end(FORM_TIPO);
+  if (url.pathname === '/form-iframe') return res.end('<html><body><h1>Portal</h1><iframe src="/form" width="600" height="300"></iframe></body></html>');
+  if (url.pathname === '/script-passivo') return res.end(SCRIPT_PASSIVO);
+  if (url.pathname === '/widget-visivel') return res.end(WIDGET_VISIVEL);
   if (url.pathname === '/form') return res.end(FORM('/resultado'));
   if (url.pathname === '/form-desafio') return res.end(FORM('/desafio'));
   if (url.pathname === '/desafio') return res.end(DESAFIO);
@@ -85,6 +113,46 @@ try {
   const c = await rodar(portais('/desafio', '/form-desafio', '/form'));
   assert.deepEqual(status(c), { pgm: 'CAPTCHA', pge: 'CAPTCHA', sefaz: 'PAGINA_ABERTA' });
 
+  // Rodada D: escolher CNPJ antes de digitar (campo escondido ate la), campo
+  // dentro de iframe, e SEFAZ com a mesma escolha sem enviar nada.
+  const d = await rodar(portais('/form-tipo', '/form-iframe', '/form-tipo'));
+  assert.deepEqual(status(d), { pgm: 'CONSULTADO', pge: 'CONSULTADO', sefaz: 'PAGINA_ABERTA' });
+  assert.deepEqual(
+    acessos.filter((x) => x.caminho === '/resultado').map((x) => x.doc),
+    [CNPJ, '11222333'],
+    'PGM (apos escolher CNPJ) 14 digitos, PGE (iframe) base de 8; SEFAZ nao envia',
+  );
+  const jsonD = async (orgao) => JSON.parse(await readFile(path.join(d.pasta, `limpa-${orgao}.json`), 'utf8'));
+  const pgmD = await jsonD('pgm');
+  assert.equal(pgmD.tipo_documento.achou, true);
+  assert.equal(pgmD.tipo_documento.como, 'radio');
+  assert.equal(pgmD.tipo_documento.acionado, true);
+  assert.equal(pgmD.campo.por, 'rotulo');
+  assert.ok(pgmD.diagnostico_apos_tipo, 'diagnostico depois da escolha deve existir');
+  const campoAntes = pgmD.diagnostico_inicial[0].inputs.find((i) => i.name === 'documento');
+  assert.ok(campoAntes && campoAntes.desabilitado === true && campoAntes.visivel === false, 'campo comeca escondido e desabilitado');
+  const campoDepois = pgmD.diagnostico_apos_tipo[0].inputs.find((i) => i.name === 'documento');
+  assert.ok(campoDepois.desabilitado === false && campoDepois.visivel === true, 'campo habilita depois de escolher CNPJ');
+  const pgeD = await jsonD('pge');
+  assert.equal(pgeD.tipo_documento.achou, false);
+  assert.ok(pgeD.campo.todos.some((c) => c.quadro > 0), 'campo veio de um iframe');
+  assert.ok(pgeD.diagnostico_inicial.length >= 2, 'diagnostico lista os quadros');
+  const sefazD = await jsonD('sefaz');
+  assert.equal(sefazD.tipo_documento.acionado, true);
+  assert.equal(sefazD.campo.por, 'rotulo');
+
+  // Rodada E: script de captcha so presente nao para; widget visivel para.
+  const e = await rodar(portais('/script-passivo', '/widget-visivel', '/script-passivo'));
+  assert.deepEqual(status(e), { pgm: 'CONSULTADO', pge: 'CAPTCHA', sefaz: 'PAGINA_ABERTA' });
+  const pgmE = JSON.parse(await readFile(path.join(e.pasta, 'limpa-pgm.json'), 'utf8'));
+  assert.deepEqual(pgmE.captcha.presenca, ['recaptcha']);
+  assert.deepEqual(pgmE.captcha.desafio, []);
+  const pgeE = JSON.parse(await readFile(path.join(e.pasta, 'limpa-pge.json'), 'utf8'));
+  assert.ok(pgeE.captcha.desafio.includes('widget_visivel'));
+  assert.ok(pgeE.widgets.some((w) => w.visivel));
+  const resumoE = await readFile(path.join(e.pasta, 'resumo.md'), 'utf8');
+  assert.match(resumoE, /\| limpa \| PGM \| CONSULTADO \| - \| recaptcha \|/);
+
   // Arquivos esperados e nenhum CNPJ em texto.
   const pasta = c.pasta;
   const arquivos = await readdir(pasta);
@@ -95,7 +163,7 @@ try {
   assert.match(resumo, /\| limpa \| PGE \| CAPTCHA \|/);
 
   const textos = [];
-  for (const rodada of [a, b, c]) {
+  for (const rodada of [a, b, c, d, e]) {
     for (const nome of await readdir(rodada.pasta)) {
       if (/\.(md|json|html|txt)$/.test(nome)) textos.push([nome, await readFile(path.join(rodada.pasta, nome), 'utf8')]);
     }

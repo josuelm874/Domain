@@ -15,29 +15,38 @@ const TEXTO_DESAFIO = 'Resposta incorreta. Por favor, tente novamente. Esta veri
 const d = detectarCaptcha({ html: HTML_DESAFIO, texto: TEXTO_DESAFIO });
 assert.equal(d.detectado, true);
 for (const m of ['texto_anti_automacao', 'codigo_na_imagem', 'campo_answer']) {
-  assert.ok(d.marcadores.includes(m), `faltou marcador ${m}: ${d.marcadores}`);
+  assert.ok(d.desafio.includes(m), `faltou marcador ${m}: ${d.desafio}`);
+  assert.ok(d.marcadores.includes(m));
 }
+assert.deepEqual(d.presenca, []);
 
 // So a marcacao, sem texto visivel: o campo "answer" basta para parar.
 assert.equal(detectarCaptcha({ html: HTML_DESAFIO, texto: '' }).detectado, true);
 // So o texto, sem marcacao.
 assert.equal(detectarCaptcha({ html: '', texto: TEXTO_DESAFIO }).detectado, true);
+// A palavra captcha no texto visivel e desafio.
+assert.ok(detectarCaptcha({ texto: 'Resolva o CAPTCHA para continuar' }).desafio.includes('palavra_captcha'));
+// Widget visivel medido pelo navegador e desafio.
+const w = detectarCaptcha({ html: '<div class="g-recaptcha"></div>', widgetVisivel: true });
+assert.equal(w.detectado, true);
+assert.ok(w.desafio.includes('widget_visivel'));
+assert.ok(w.presenca.includes('recaptcha'));
 
-// Provedores conhecidos.
-assert.ok(detectarCaptcha({ html: '<div class="g-recaptcha" data-sitekey="x"></div>' }).marcadores.includes('recaptcha'));
-assert.ok(detectarCaptcha({ html: '<iframe src="https://www.google.com/recaptcha/api2/anchor"></iframe>' }).detectado);
-assert.ok(detectarCaptcha({ html: '<div class="h-captcha"></div>' }).marcadores.includes('hcaptcha'));
-assert.ok(detectarCaptcha({ html: '<div class="cf-turnstile"></div>' }).marcadores.includes('turnstile'));
-assert.ok(detectarCaptcha({ texto: 'Resolva o CAPTCHA para continuar' }).marcadores.includes('palavra_captcha'));
+// Script/iframe de provedor sem desafio visivel: PRESENCA, nao para o fluxo.
+const p1 = detectarCaptcha({ html: '<script src="https://www.google.com/recaptcha/api.js?render=abc"></script>' });
+assert.deepEqual(p1, { detectado: false, desafio: [], presenca: ['recaptcha'], marcadores: ['recaptcha'] });
+assert.deepEqual(detectarCaptcha({ html: '<div class="h-captcha"></div>' }).presenca, ['hcaptcha']);
+assert.deepEqual(detectarCaptcha({ html: '<div class="cf-turnstile"></div>' }).presenca, ['turnstile']);
+assert.equal(detectarCaptcha({ html: '<iframe src="https://www.google.com/recaptcha/api2/anchor"></iframe>' }).detectado, false);
 
 // Pagina normal de consulta: nada detectado.
 const normal = detectarCaptcha({
   html: '<form><label for="c">CNPJ</label><input id="c" name="cnpj"><button>Consultar</button></form>',
   texto: 'Consulta de débitos CNPJ Consultar',
 });
-assert.deepEqual(normal, { detectado: false, marcadores: [] });
+assert.deepEqual(normal, { detectado: false, desafio: [], presenca: [], marcadores: [] });
 
 // Sem argumentos nao quebra.
-assert.deepEqual(detectarCaptcha(), { detectado: false, marcadores: [] });
+assert.deepEqual(detectarCaptcha(), { detectado: false, desafio: [], presenca: [], marcadores: [] });
 
 console.log('detectar-captcha: ok');
