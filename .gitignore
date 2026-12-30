@@ -62,3 +62,6 @@ assets/js/config.js
 
 # Cache do hook de design (ferramenta local)
 .impeccable/
+
+# XMLs reais baixados pelo distNSU — dado de cliente, NUNCA versionar
+saida-distnsu/

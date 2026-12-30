@@ -16,16 +16,16 @@ const access = require('../worker/lib/access.js');
 
 // ---------------------------------------------------- origens ----
 {
-    const allowed = access.parseOrigins('https://softtech-fiscal.vercel.app,http://localhost:5500');
+    const allowed = access.parseOrigins('https://softtech-domain-fiscal.vercel.app,http://localhost:5500');
 
-    assert.equal(access.isOriginAllowed('https://softtech-fiscal.vercel.app', allowed), true);
+    assert.equal(access.isOriginAllowed('https://softtech-domain-fiscal.vercel.app', allowed), true);
     assert.equal(access.isOriginAllowed('http://localhost:5500', allowed), true);
 
     // O bug original: qualquer site conseguia falar com o worker.
     assert.equal(access.isOriginAllowed('https://site-malicioso.com', allowed), false);
     assert.equal(access.isOriginAllowed('null', allowed), false);
     // Prefixo parecido não pode passar por descuido de comparação.
-    assert.equal(access.isOriginAllowed('https://softtech-fiscal.vercel.app.evil.com', allowed), false);
+    assert.equal(access.isOriginAllowed('https://softtech-domain-fiscal.vercel.app.evil.com', allowed), false);
 
     // Sem Origin = cliente não-browser; passa aqui e é barrado pelo token.
     assert.equal(access.isOriginAllowed(undefined, allowed), true);
@@ -33,7 +33,7 @@ const access = require('../worker/lib/access.js');
 
     // CSV vazio cai no default, nunca num conjunto vazio (que liberaria tudo).
     assert.ok(access.parseOrigins('').size >= 1);
-    assert.ok(access.parseOrigins(undefined).has('https://softtech-fiscal.vercel.app'));
+    assert.ok(access.parseOrigins(undefined).has('https://softtech-domain-fiscal.vercel.app'));
 }
 
 // ---------------------------------------------------- token ----
