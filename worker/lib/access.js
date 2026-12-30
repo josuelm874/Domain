@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_ORIGINS = [
-    'https://softtech-fiscal.vercel.app',
+    'https://softtech-domain-fiscal.vercel.app',
     'http://localhost:5500',
     'http://127.0.0.1:5500',
     'http://localhost:3000',

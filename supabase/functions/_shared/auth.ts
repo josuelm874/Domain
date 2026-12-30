@@ -22,7 +22,7 @@
 import { createClient, type SupabaseClient, type User } from 'jsr:@supabase/supabase-js@2';
 
 export const ALLOWED_ORIGINS = [
-  'https://softtech-fiscal.vercel.app',
+  'https://softtech-domain-fiscal.vercel.app',
   'http://localhost:5500',
   'http://127.0.0.1:5500',
 ];

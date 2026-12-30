@@ -15,3 +15,10 @@ cest_backup_inicial.json
 desktop.ini
 
 render.yaml
+
+
+# Documentos internos e dados locais — nao publicar no site
+/PENDENCIAS.md
+/CLAUDE.md
+/docs
+/saida-distnsu
